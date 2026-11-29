@@ -1,5 +1,9 @@
 # Blind FPS
 
+[**Download for Windows (ZIP)**](https://github.com/hwanghj09/blind-fps/releases/download/v1.0.0/Blind-FPS-Windows.zip)
+
+Extract the entire ZIP, then double-click `Game.exe` in the extracted folder.
+
 A Futty-powered 3D capture-and-hold game. Read dark spaces by tapping your cane and following the returning echoes.
 
 - 1v1 and 2v2 on Station Concourse and Blackout Warehouse
@@ -10,9 +14,8 @@ A Futty-powered 3D capture-and-hold game. Read dark spaces by tapping your cane 
 
 ## Play
 
-1. Download `Blind-FPS-Windows.zip` from [Releases](https://github.com/hwanghj09/blind-fps/releases) and extract the entire archive.
-2. Open `Game.exe`. Choose a mode and map, enter the room code from your host, and select **Find match**.
-3. Use **Q** to tap the cane, **G** to ping the objective, and **H** to replay the last echo. **F1** opens the controls. **F3** enables faint terrain silhouettes.
+1. Choose a mode and map, enter the room code from your host, and select **Find match**.
+2. Use **Q** to tap the cane, **G** to ping the objective, and **H** to replay the last echo. **F1** opens the controls. **F3** enables faint terrain silhouettes.
 
 The archive also includes `Server.exe` for localhost matches. See the [Korean play, build, and self-hosting guide](examples/blind-fps/README.md) for the four room ports and public TCP relay setup.
 

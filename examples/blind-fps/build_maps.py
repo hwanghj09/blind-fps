@@ -1,4 +1,4 @@
-"""Generate the four editable Futty scenes from their symmetric arena layouts."""
+"""Generate the competitive arenas and the standalone training range."""
 from pathlib import Path
 from uuid import UUID, uuid5
 import math
@@ -18,6 +18,7 @@ def ron_vec(values):
 
 def write_scene(map_key, title, solo=False):
     scene_key = map_key + ('-1v1' if solo else '')
+    training = map_key == "training"
     def key(name):
         return str(uuid5(NAMESPACE, scene_key + "/" + name))
 
@@ -47,10 +48,13 @@ def write_scene(map_key, title, solo=False):
         box(name + " South", -x, -z, width, depth, height, color)
 
     spawns = [(0, 18), (0, -18)] if solo else [(-2, 24), (2, -24), (2, 24), (-2, -24)]
+    if training:
+        spawns = [(0, 8), (0, 2.7), (-3.2, 1.0), (4, -5.8)]
     for slot, (x, z) in enumerate(spawns):
         name = f"Slot {slot + 1}"
         color = (0.19, 0.80, 1.0) if slot % 2 == 0 else (1.0, 0.58, 0.23)
-        rotation = (0, 0, 0, 1) if z > 0 else (0, 1, 0, 0)
+        facing_in = slot == 0 or slot == 2 if training else z > 0
+        rotation = (0, 0, 0, 1) if facing_in else (0, 1, 0, 0)
         add(name, (x, 1.55, z), (1, 1, 1), color, rotation=rotation,
             tags=("network_player",), extra=CAMERA + " " + CHARACTER)
         for part, y, width, height, depth in [
@@ -61,15 +65,27 @@ def write_scene(map_key, title, solo=False):
 
     station = map_key == "station"
     floor = (0.33, 0.47, 0.51) if station else (0.36, 0.39, 0.42)
-    add("Floor", (0, -0.25, 0), (48, 0.5, 57), floor, body=True)
-    mirrored("Long Wall", -23.5, 0, 1, 57, 5, (0.32, 0.41, 0.51))
-    mirrored("End Wall", 0, 28, 48, 1, 5, (0.32, 0.41, 0.51))
-    for suffix, sign in [("North", -1), ("South", 1)]:
-        x, z = ((11, -14) if station else (-9, -10))
-        tags = ("blind_fps_rubber",) if station else ("blind_fps_metal",)
-        add("Alternate Floor " + suffix, (-x * sign, 0.012, -z * sign),
-            (8 if station else 7, 0.02, 20 if station else 16),
-            (0.16, 0.29, 0.30) if station else (0.53, 0.55, 0.47), tags=tags)
+    width, length = (20, 32) if training else (48, 57)
+    add("Floor", (0, -0.25, 0), (width, 0.5, length), floor, body=True)
+    mirrored("Long Wall", -(width - 1) / 2, 0, 1, length, 5, (0.32, 0.41, 0.51))
+    mirrored("End Wall", 0, (length - 1) / 2, width, 1, 5, (0.32, 0.41, 0.51))
+    if training:
+        add("Rubber lane", (0, 0.012, 0), (7, 0.02, 6),
+            (0.16, 0.29, 0.30), tags=("blind_fps_rubber",))
+        add("Metal lane", (0, 0.012, -5), (7, 0.02, 4),
+            (0.53, 0.55, 0.47), tags=("blind_fps_metal",))
+        box("Left echo wall", -4.6, 7.2, 0.9, 4.6, 3.2, (0.38, 0.53, 0.58))
+        box("Right echo wall", 5, 5.5, 0.9, 5.7, 3.2, (0.38, 0.53, 0.58))
+        box("Target cover", 5.3, -3.8, 1.3, 0.8, 1.8, (0.51, 0.42, 0.29))
+        add("Range signal", (-4.1, 2.5, -9), (0.6, 0.4, 1.2),
+            (0.27, 0.63, 0.62), tags=("blind_fps_landmark",))
+    else:
+        for suffix, sign in [("North", -1), ("South", 1)]:
+            x, z = ((11, -14) if station else (-9, -10))
+            tags = ("blind_fps_rubber",) if station else ("blind_fps_metal",)
+            add("Alternate Floor " + suffix, (-x * sign, 0.012, -z * sign),
+                (8 if station else 7, 0.02, 20 if station else 16),
+                (0.16, 0.29, 0.30) if station else (0.53, 0.55, 0.47), tags=tags)
     if station:
         mirrored("Ticket Office", 7.5, 12, 2.5, 8, 3.1, (0.39, 0.55, 0.58))
         mirrored("Support Pillar", -6.5, 4.8, 1.3, 1.3, 4.6, (0.48, 0.59, 0.58))
@@ -77,7 +93,7 @@ def write_scene(map_key, title, solo=False):
         mirrored("Closed Turnstiles", 12.5, -2, 5, 1.4, 1.1, (0.70, 0.64, 0.40))
         mirrored("Station Kiosk", -16, 13, 4, 2.5, 2, (0.36, 0.43, 0.49))
         add("Fan", (-5.6, 3.3, 0), (1.6, 0.4, 1.6), (0.27, 0.63, 0.62), tags=("blind_fps_landmark",))
-    else:
+    elif not training:
         mirrored("Primary Cargo Rack", -7.5, 12, 3.2, 9.6, 4.3, (0.60, 0.38, 0.23))
         mirrored("Secondary Cargo Rack", 13, 12, 3.2, 9.6, 4.3, (0.60, 0.38, 0.23))
         mirrored("Tall Crates", -6.1, 2.6, 2.2, 4.7, 2.4, (0.49, 0.40, 0.29))
@@ -85,14 +101,15 @@ def write_scene(map_key, title, solo=False):
         mirrored("Side Rack", 15, -5, 2.8, 7.6, 3.8, (0.60, 0.42, 0.25))
         add("Cooler", (0, 3.3, -6.2), (2.1, 0.5, 2.1), (0.55, 0.65, 0.60), tags=("blind_fps_landmark",))
 
-    add("Capture Center", (0, 0.035, 0), (0.52, 0.018, 0.52), (1, 0.67, 0.35),
-        tags=("blind_fps_zone",))
+    zone_z = -9 if training else 0
+    zone_tags = ("blind_fps_zone", "blind_fps_training") if training else ("blind_fps_zone",)
+    add("Capture Center", (0, 0.035, zone_z), (0.52, 0.018, 0.52), (1, 0.67, 0.35), tags=zone_tags)
     for i in range(40):
         a = math.tau * i / 40
-        add(f"Capture Mark {i}", (4.2 * math.sin(a), 0.036, 4.2 * math.cos(a)),
+        add(f"Capture Mark {i}", (4.2 * math.sin(a), 0.036, zone_z + 4.2 * math.cos(a)),
             (0.40, 0.023, 0.08), (0.94, 0.64, 0.36), rotation=(0, math.sin(a/2), 0, math.cos(a/2)))
-    for z in range(-20, 21, 10):
-        add(f"Ceiling Beam {z}", (0, 4.85, z), (42, 0.18, 0.25), (0.28, 0.39, 0.49))
+    for z in (range(-10, 11, 10) if training else range(-20, 21, 10)):
+        add(f"Ceiling Beam {z}", (0, 4.85, z), (width - 6, 0.18, 0.25), (0.28, 0.39, 0.49))
         add(f"Strip Light {z}", (0, 4.70, z), (9, 0.05, 0.10),
             (0.57, 0.86, 0.91) if station else (0.96, 0.63, 0.35))
 
@@ -117,3 +134,4 @@ if __name__ == "__main__":
     write_scene("warehouse", "Blind FPS - Blackout Warehouse")
     write_scene("station", "Blind FPS - Station Concourse 1v1", solo=True)
     write_scene("warehouse", "Blind FPS - Blackout Warehouse 1v1", solo=True)
+    write_scene("training", "Blind FPS - Training Ground")

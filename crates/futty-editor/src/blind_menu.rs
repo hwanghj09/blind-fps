@@ -9,12 +9,13 @@ use eframe::{
     App,
     egui::{self, Color32, Key, RichText},
 };
+use futty_mcp::TrainingServer;
 use uuid::Uuid;
 
 use crate::{
     blind_audio::{BlindAudio, Sound},
-    blind_fps::{CONTROLS, ICE, INK, MUTED, PAPER, cut_plate},
-    input::InputSettings,
+    blind_fps::{ICE, INK, MUTED, PAPER, cut_plate},
+    blind_settings::{BlindSettings, SettingsPanel},
     network_player::NetworkPlayer,
 };
 
@@ -47,13 +48,15 @@ pub(crate) struct BlindMenu {
     gpu: eframe::egui_wgpu::RenderState,
     art: [egui::TextureHandle; 2],
     audio: BlindAudio,
-    input: InputSettings,
+    settings: BlindSettings,
+    settings_panel: SettingsPanel,
     server: String,
     codes: [String; 4],
     solo: bool,
     map: usize,
     show_controls: bool,
     player: Option<NetworkPlayer>,
+    training: Option<TrainingServer>,
     roster: Option<usize>,
     playing: bool,
     notice: String,
@@ -86,13 +89,15 @@ impl BlindMenu {
                 .wgpu_render_state
                 .clone()
                 .ok_or("A wgpu device is required")?,
-            input: InputSettings::load(cc.storage),
+            settings: BlindSettings::load(cc.storage),
+            settings_panel: SettingsPanel::default(),
             server: std::env::var("FUTTY_BLIND_SERVER").unwrap_or_else(|_| "49.50.143.148".into()),
             codes: std::array::from_fn(|_| std::env::var("FUTTY_ROOM_CODE").unwrap_or_default()),
             solo: false,
             map: 0,
             show_controls: false,
             player: None,
+            training: None,
             roster: None,
             playing: false,
             notice: String::new(),
@@ -125,7 +130,7 @@ impl BlindMenu {
             NetworkPlayer::connect(
                 ctx,
                 self.gpu.clone(),
-                self.input,
+                self.settings.input(),
                 &self.root.join(file),
                 SocketAddrV4::new(ip, port),
                 code,
@@ -142,6 +147,43 @@ impl BlindMenu {
         }
     }
 
+    fn start_training(&mut self, ctx: &egui::Context) {
+        let result = (|| -> Result<_, Box<dyn Error + Send + Sync>> {
+            let scene = self.root.join("training.futty.scene.ron");
+            let training = TrainingServer::start(&scene)?;
+            let player = NetworkPlayer::connect(
+                ctx,
+                self.gpu.clone(),
+                self.settings.input(),
+                &scene,
+                training.address,
+                None,
+            )?;
+            Ok((training, player))
+        })();
+        match result {
+            Ok((training, player)) => {
+                self.audio.play(Sound::Search, 0.45);
+                self.training = Some(training);
+                self.player = Some(player);
+                self.roster = None;
+                self.notice.clear();
+            }
+            Err(error) => self.connection_failed(ctx, &error.to_string()),
+        }
+        ctx.request_repaint();
+    }
+
+    fn settings_ui(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        if self.settings_panel.show(ctx, &mut self.settings) {
+            self.audio.set_gain(self.settings.menu_gain());
+            if let Some(storage) = frame.storage_mut() {
+                self.settings.save(storage);
+            }
+            ctx.request_repaint();
+        }
+    }
+
     fn connection_failed(&mut self, ctx: &egui::Context, error: &str) {
         self.audio.play(Sound::Error, 0.49);
         self.return_to_menu(ctx, error);
@@ -151,6 +193,7 @@ impl BlindMenu {
         if let Some(mut player) = self.player.take() {
             player.release_cursor(ctx);
         }
+        self.training = None;
         self.playing = false;
         self.roster = None;
         self.notice = notice.to_owned();
@@ -159,10 +202,20 @@ impl BlindMenu {
 }
 
 impl App for BlindMenu {
+    fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        self.settings.save(storage);
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        let settings_were_open = self.settings_panel.open;
+        if ctx.current_pass_index() == 0 && (self.playing || self.player.is_none()) {
+            self.settings_panel.shortcut(&ctx);
+        }
+        let block_controls = settings_were_open || self.settings_panel.open;
+        self.audio.set_gain(self.settings.menu_gain());
         self.audio.update();
-        if self.playing && ctx.input(|i| i.key_pressed(Key::F6)) {
+        if self.playing && !block_controls && ctx.input(|i| i.key_pressed(Key::F6)) {
             self.audio.play(Sound::Back, 0.40);
             self.return_to_menu(&ctx, "Returned to menu.");
         }
@@ -172,11 +225,17 @@ impl App for BlindMenu {
             if let Some(error) = player.connection_error().map(str::to_owned) {
                 self.connection_failed(&ctx, &error);
             } else if player.match_ready() {
+                if block_controls {
+                    player.release_cursor(&ctx);
+                }
+                player.set_blind_settings(self.settings, block_controls);
                 player.ui(ui, frame);
+                self.settings_ui(&ctx, frame);
                 return;
             } else {
                 player.release_cursor(&ctx);
                 self.playing = false;
+                self.settings_panel = SettingsPanel::default();
             }
         }
         if self.player.is_some() && ctx.input(|i| i.key_pressed(Key::Escape)) {
@@ -187,6 +246,7 @@ impl App for BlindMenu {
             match player.poll_queue() {
                 Ok((_, true)) => {
                     self.playing = true;
+                    player.set_blind_settings(self.settings, false);
                     player.ui(ui, frame);
                     return;
                 }
@@ -203,11 +263,12 @@ impl App for BlindMenu {
         let searching = self.player.is_some();
         let selection = (self.map, self.solo, self.show_controls);
         let mut start = false;
+        let mut practice = false;
         let mut cancel = false;
-        if ctx.input(|i| i.key_pressed(Key::F1)) {
+        if !block_controls && ctx.input(|i| i.key_pressed(Key::F1)) {
             self.show_controls = !self.show_controls;
         }
-        if !searching && !ctx.text_edit_focused() {
+        if !searching && !block_controls && !ctx.text_edit_focused() {
             if ctx.input(|i| i.key_pressed(Key::Num1)) {
                 self.map = 0;
             }
@@ -223,6 +284,9 @@ impl App for BlindMenu {
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(INK))
             .show(ui, |ui| {
+                if block_controls {
+                    ui.disable();
+                }
                 let bounds = ui.max_rect();
                 paint_backdrop(ui, bounds, &self.art[self.map]);
                 let wide = bounds.width() >= 740.0;
@@ -248,7 +312,9 @@ impl App for BlindMenu {
                                     if searching {
                                         let count = self.roster.unwrap_or(0);
                                         ui.label(
-                                            RichText::new(if count == 0 {
+                                            RichText::new(if self.training.is_some() {
+                                                "Starting training"
+                                            } else if count == 0 {
                                                 "Connecting"
                                             } else {
                                                 "Searching for players"
@@ -257,14 +323,16 @@ impl App for BlindMenu {
                                             .strong()
                                             .color(PAPER),
                                         );
-                                        ui.label(
-                                            RichText::new(format!(
-                                                "{}  /  {count} of {capacity} players",
-                                                MAPS[self.map].0
-                                            ))
-                                            .color(MUTED),
-                                        );
-                                        queue_slots(ui, width, count, capacity);
+                                        if self.training.is_none() {
+                                            ui.label(
+                                                RichText::new(format!(
+                                                    "{}  /  {count} of {capacity} players",
+                                                    MAPS[self.map].0
+                                                ))
+                                                .color(MUTED),
+                                            );
+                                            queue_slots(ui, width, count, capacity);
+                                        }
                                         ui.add_space(18.0);
                                         cancel =
                                             menu_button(ui, "Cancel search", "ESC", width, false)
@@ -300,6 +368,18 @@ impl App for BlindMenu {
                                         start |=
                                             menu_button(ui, "Find match", "ENTER", width, true)
                                                 .clicked();
+                                        ui.add_space(5.0);
+                                        ui.horizontal(|ui| {
+                                            let half = (width - ui.spacing().item_spacing.x) * 0.5;
+                                            practice = menu_button(ui, "Training", "", half, false)
+                                                .clicked();
+                                            if menu_button(ui, "Settings", "F10", half, false)
+                                                .clicked()
+                                            {
+                                                self.settings_panel.open = true;
+                                                self.audio.play(Sound::Select, 0.44);
+                                            }
+                                        });
                                     }
                                     if !self.notice.is_empty() {
                                         ui.add_space(6.0);
@@ -313,7 +393,7 @@ impl App for BlindMenu {
                                         self.show_controls = !self.show_controls;
                                     }
                                     if self.show_controls {
-                                        for (key, action) in CONTROLS {
+                                        for (key, action) in self.settings.shortcuts() {
                                             ui.horizontal_wrapped(|ui| {
                                                 ui.label(RichText::new(key).monospace().color(ICE));
                                                 ui.label(RichText::new(action).color(PAPER));
@@ -347,9 +427,12 @@ impl App for BlindMenu {
         if start {
             self.begin(&ctx);
             ctx.request_repaint();
+        } else if practice {
+            self.start_training(&ctx);
         } else if selection != (self.map, self.solo, self.show_controls) {
             self.audio.play(Sound::Select, 0.44);
         }
+        self.settings_ui(&ctx, frame);
     }
 }
 

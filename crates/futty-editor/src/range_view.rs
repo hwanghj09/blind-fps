@@ -15,6 +15,10 @@ pub(crate) struct ViewportControls {
 }
 
 impl ViewportControls {
+    pub(crate) fn mouse_ready(&self) -> bool {
+        self.grabbed && !self.fresh
+    }
+
     pub(crate) fn cursor_free(&self) -> bool {
         !self.grabbed
     }

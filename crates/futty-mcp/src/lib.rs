@@ -1868,15 +1868,15 @@ pub use chaos_lab::run as run_chaos_lab;
 pub use play::audio_stream::NetworkAudioEvent;
 pub use play::blind_fps::{
     ArenaCue, ArenaPulse, ArenaSnapshot, ArenaState, CAPTURE_TICKS, CueKind, PULSE_REACH,
-    PULSE_TICKS, WIN_TICKS, ZONE_RADIUS, arena_marker,
+    PULSE_TICKS, WIN_TICKS, ZONE_RADIUS, arena_marker, training_arena,
 };
 pub use play::game_client::{
     AnimationPlayback, DuelResult, GameClient, GameSnapshot, SpawnSnapshot, SpawnedPrefab,
 };
 pub use play::local_server::{
-    DEFAULT_SERVER_PORT, MAX_NETWORK_PLAYERS, network_first_person, network_hud_bindings,
-    network_object_ranges, network_objects, network_players, serve as serve_local_game,
-    serve_lan as serve_lan_game,
+    DEFAULT_SERVER_PORT, MAX_NETWORK_PLAYERS, TrainingServer, network_first_person,
+    network_hud_bindings, network_object_ranges, network_objects, network_players,
+    serve as serve_local_game, serve_lan as serve_lan_game,
 };
 
 #[tokio::main(flavor = "current_thread")]

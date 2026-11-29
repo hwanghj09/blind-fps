@@ -35,7 +35,7 @@ impl MouseMode {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-enum Binding {
+pub(crate) enum Binding {
     Key(Key),
     Mouse(PointerButton),
 }
@@ -52,7 +52,7 @@ impl Binding {
         }))
     }
 
-    fn label(self) -> &'static str {
+    pub(crate) fn label(self) -> &'static str {
         match self {
             Self::Key(key) => key.name(),
             Self::Mouse(PointerButton::Primary) => "Mouse 1",
@@ -63,7 +63,7 @@ impl Binding {
         }
     }
 
-    fn read(self, input: &egui::InputState, mouse: bool) -> ActionState {
+    pub(crate) fn read(self, input: &egui::InputState, mouse: bool) -> ActionState {
         match self {
             Self::Key(key) => ActionState {
                 held: input.key_down(key),
@@ -100,6 +100,11 @@ impl Default for InputSettings {
 }
 
 impl InputSettings {
+    pub(crate) fn with_sensitivity(mut self, sensitivity: f32) -> Self {
+        self.sensitivity = sensitivity;
+        self
+    }
+
     pub(crate) fn aim_character(
         ctx: &egui::Context,
         runtime: &mut futty_runtime::Runtime,

@@ -19,6 +19,14 @@ pub fn arena_marker(scene: &Scene) -> Option<&Object> {
         .find(|o| o.tags.iter().any(|tag| tag == "blind_fps_zone"))
 }
 
+pub fn training_arena(scene: &Scene) -> bool {
+    arena_marker(scene).is_some_and(is_training_marker)
+}
+
+fn is_training_marker(marker: &Object) -> bool {
+    marker.tags.iter().any(|tag| tag == "blind_fps_training")
+}
+
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 pub struct ArenaState {
     pub score: [u16; 2],
@@ -176,6 +184,7 @@ pub(super) struct Arena {
     ready: bool,
     round: u64,
     reset_at: u64,
+    pub(super) training: bool,
 }
 
 impl Arena {
@@ -207,13 +216,23 @@ impl Arena {
             ready: false,
             round: 1,
             reset_at: 0,
+            training: is_training_marker(marker),
         }
     }
 
     pub(super) fn can_move(&self, slot: usize, connected: &[bool; 4]) -> bool {
-        connected[..self.fighters.len()].iter().all(|value| *value)
+        self.has_players(connected)
             && self.state.winner.is_none()
             && self.fighters[slot].respawn_at == 0
+    }
+
+    fn has_players(&self, connected: &[bool; 4]) -> bool {
+        let seats = if self.training {
+            1
+        } else {
+            self.fighters.len()
+        };
+        connected[..seats].iter().all(|value| *value)
     }
 
     pub(super) fn visible(&self, viewer: usize, target: usize, tick: u64) -> bool {
@@ -260,7 +279,7 @@ impl Arena {
         inputs: &[GameInput; 4],
         connected: [bool; 4],
     ) {
-        self.ready = connected[..self.fighters.len()].iter().all(|value| *value);
+        self.ready = self.has_players(&connected);
         if self.state.winner.is_some() {
             if tick >= self.reset_at {
                 let ready = self.ready;
@@ -278,8 +297,13 @@ impl Arena {
                 if tick >= p.respawn_at {
                     runtime.respawn_character(p.id, p.spawn);
                     *p = Fighter::new(p.id, p.spawn);
-                    p.cue(tick, CueKind::Respawn, p.spawn.translation, slot);
+                    if !self.training || slot == 0 {
+                        p.cue(tick, CueKind::Respawn, p.spawn.translation, slot);
+                    }
                 }
+                continue;
+            }
+            if self.training && slot != 0 {
                 continue;
             }
             while p.echoes.first().is_some_and(|echo| echo.0 <= tick) {
@@ -328,12 +352,20 @@ impl Arena {
             }
         }
         let mut inside = [false; 2];
-        for (slot, p) in self.fighters.iter().enumerate() {
+        let participants = if self.training {
+            1
+        } else {
+            self.fighters.len()
+        };
+        for (slot, p) in self.fighters[..participants].iter().enumerate() {
             if p.respawn_at == 0 && planar(p.last_position, self.zone) <= ZONE_RADIUS {
                 inside[slot % 2] = true;
             }
         }
         self.state.advance(inside);
+        if self.training {
+            self.state.score = [0; 2];
+        }
         if self.state.winner.is_some() {
             self.reset_at = tick + 720;
         }
@@ -485,7 +517,7 @@ impl Arena {
             let p = &mut self.fighters[target];
             p.cue(tick, CueKind::Hurt, at, shooter);
             if !runtime.health_state(enemy).is_some_and(HealthState::alive) {
-                p.respawn_at = tick + 300;
+                p.respawn_at = tick + if self.training { 120 } else { 300 };
                 p.pulse = None;
                 p.echoes.clear();
                 p.shown_until = [0; 4];

@@ -9,6 +9,7 @@ mod audio;
 mod blind_audio;
 mod blind_fps;
 mod blind_menu;
+mod blind_settings;
 mod camera;
 mod context_menu;
 mod document;

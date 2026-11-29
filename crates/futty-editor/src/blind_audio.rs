@@ -67,13 +67,30 @@ impl Sound {
     }
 }
 
-#[derive(Default)]
 pub(crate) struct BlindAudio {
     audio: Audio,
     failed: bool,
+    gain: f32,
+}
+
+impl Default for BlindAudio {
+    fn default() -> Self {
+        Self {
+            audio: Audio::default(),
+            failed: false,
+            gain: 1.0,
+        }
+    }
 }
 
 impl BlindAudio {
+    pub(crate) fn set_gain(&mut self, gain: f32) {
+        if self.gain != gain {
+            self.audio.stop();
+            self.gain = gain;
+        }
+    }
+
     pub(crate) fn failed(&self) -> bool {
         self.failed
     }
@@ -124,7 +141,7 @@ impl BlindAudio {
     }
 
     fn play_at(&mut self, sound: Sound, gain: f32, pan: f32, rate: f64) {
-        if self.failed {
+        if self.failed || self.gain == 0.0 {
             return;
         }
         let id = sound.id();
@@ -135,7 +152,7 @@ impl BlindAudio {
         }
         self.failed = self
             .audio
-            .play_panned(Uuid::nil(), id, gain, false, pan, rate)
+            .play_panned(Uuid::nil(), id, gain * self.gain, false, pan, rate)
             .is_err();
     }
 }

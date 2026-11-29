@@ -220,7 +220,11 @@ impl Game {
                         .into(),
                 );
             }
-            Some(Arena::new(&scene, &slots, marker))
+            let arena = Arena::new(&scene, &slots, marker);
+            if arena.training && room_code.is_some() {
+                return Err("Blind FPS training is local only".into());
+            }
+            Some(arena)
         } else {
             None
         };
@@ -579,6 +583,9 @@ impl Game {
                         .unwrap_or(slot);
                     if slot != viewer_slot {
                         player.health = None;
+                        if arena.training && slot > 0 {
+                            player.connected = true;
+                        }
                         if !arena.visible(viewer_slot, slot, self.tick) {
                             player.position = None;
                             player.rotation = None;
@@ -691,11 +698,16 @@ impl Game {
                 {
                     return Err("invalid_room_code");
                 }
-                let index = self
-                    .peers
+                let seat_count = if self.arena.as_ref().is_some_and(|arena| arena.training) {
+                    1
+                } else {
+                    self.peers.len()
+                };
+                let seats = &mut self.peers[..seat_count];
+                let index = seats
                     .iter()
                     .position(|slot| slot.as_ref().is_some_and(|peer| peer.address == address))
-                    .or_else(|| self.peers.iter().position(Option::is_none))
+                    .or_else(|| seats.iter().position(Option::is_none))
                     .ok_or("room_full")?;
                 let peer = self.peers[index].get_or_insert_with(|| {
                     Peer::new(
@@ -1109,6 +1121,76 @@ pub fn serve_lan(scene: &Path, address: SocketAddrV4) -> Result<(), Box<dyn std:
     serve_at(scene, address, Some(Uuid::new_v4()))
 }
 
+pub struct TrainingServer {
+    pub address: SocketAddrV4,
+    stop: Option<mpsc::Sender<()>>,
+    worker: Option<thread::JoinHandle<()>>,
+}
+
+impl TrainingServer {
+    pub fn start(scene: &Path) -> io::Result<Self> {
+        let scene = scene.to_path_buf();
+        let socket = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0))?;
+        socket.set_nonblocking(true)?;
+        let SocketAddr::V4(address) = socket.local_addr()? else {
+            return Err(io::Error::other("Expected an IPv4 loopback socket"));
+        };
+        let (startup, ready) = mpsc::sync_channel(0);
+        let (stop, running) = mpsc::channel::<()>();
+        let worker = thread::Builder::new()
+            .name("blind-fps-training".into())
+            .spawn(move || {
+                let game = Game::load(&scene, None)
+                    .map_err(|error| error.to_string())
+                    .and_then(|game| {
+                        if game.arena.as_ref().is_some_and(|arena| arena.training) {
+                            Ok(game)
+                        } else {
+                            Err("Expected a Blind FPS training scene".into())
+                        }
+                    });
+                match game {
+                    Ok(game) if startup.send(Ok(())).is_ok() => {
+                        if let Err(error) = serve_game(game, socket, || {
+                            matches!(running.try_recv(), Err(mpsc::TryRecvError::Empty))
+                        }) {
+                            eprintln!("Training stopped: {error}");
+                        }
+                    }
+                    Err(error) => {
+                        let _ = startup.send(Err(error));
+                    }
+                    Ok(_) => {}
+                }
+            })?;
+        match ready.recv() {
+            Ok(Ok(())) => Ok(Self {
+                address,
+                stop: Some(stop),
+                worker: Some(worker),
+            }),
+            result => {
+                let _ = worker.join();
+                Err(io::Error::other(
+                    result
+                        .ok()
+                        .and_then(Result::err)
+                        .unwrap_or_else(|| "Training could not start".into()),
+                ))
+            }
+        }
+    }
+}
+
+impl Drop for TrainingServer {
+    fn drop(&mut self) {
+        self.stop.take();
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
+    }
+}
+
 fn serve_at(
     scene: &Path,
     address: SocketAddrV4,
@@ -1208,6 +1290,71 @@ fn serve_game(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn blind_fps_training_supports_one_player_from_tap_to_capture() {
+        use super::super::blind_fps::CueKind;
+        let scene = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../examples/blind-fps/training.futty.scene.ron");
+        assert!(validate_package(&scene).is_ok());
+        assert!(Game::load(&scene, Some(Uuid::new_v4())).is_err());
+        let mut game = Game::load(&scene, None).unwrap();
+        let player = game.players[0];
+        let target = game.players[1];
+        let address = SocketAddr::from(([127, 0, 0, 1], 12000));
+        let join = || Request::Join {
+            version: VERSION,
+            room_code: None,
+        };
+        let joined = game.handle(address, join()).unwrap();
+        let session_id = serde_json::from_value(joined["session_id"].clone()).unwrap();
+        assert_eq!(
+            game.handle(SocketAddr::from(([127, 0, 0, 1], 12001)), join()),
+            Err("room_full")
+        );
+        let mut sequence = 0;
+        let mut advance = |game: &mut Game, actions: &[Action], ticks| {
+            for i in 0..ticks {
+                if i % 8 == 0 {
+                    sequence += 1;
+                    game.handle(
+                        address,
+                        Request::Input {
+                            session_id,
+                            sequence,
+                            actions: actions.to_vec(),
+                            aim: None,
+                        },
+                    )
+                    .unwrap();
+                }
+                game.advance();
+            }
+        };
+        advance(&mut game, &[Action::Interact], 1);
+        let report = game.arena.as_ref().unwrap().snapshot(0, game.tick);
+        assert!(report.ready && report.pulse.is_some());
+        advance(&mut game, &[], 29);
+        let report = game.arena.as_ref().unwrap().snapshot(0, game.tick);
+        assert_ne!(report.visible & 2, 0);
+        let frame = game.snapshot(player);
+        assert_eq!(frame["players"][1]["f"].as_u64().unwrap() & 1, 1);
+        assert!(frame["players"][1]["p"].is_array());
+        assert!(report.cues.iter().any(|cue| cue.1 == CueKind::Echo));
+        advance(&mut game, &[Action::Fire], 36);
+        assert_eq!(game.runtime.health_state(target).unwrap().current, 0.0);
+        advance(&mut game, &[Action::Reload], 80);
+        assert_eq!(game.arena.as_ref().unwrap().snapshot(0, game.tick).ammo, 12);
+        advance(&mut game, &[Action::Right], 58);
+        assert_eq!(game.runtime.health_state(target).unwrap().current, 100.0);
+        advance(&mut game, &[Action::Forward], 500);
+        assert!((game.runtime.object_pose(player).unwrap().translation.z + 9.0).abs() < 4.2);
+        advance(&mut game, &[], 500);
+        let report = game.arena.as_ref().unwrap().snapshot(0, game.tick);
+        assert_eq!(report.state.owner, Some(0));
+        assert_eq!(report.state.winner, None);
+        assert!(serde_json::to_vec(&game.snapshot(player)).unwrap().len() <= MAX_PACKET);
+    }
 
     #[test]
     fn blind_fps_public_queue_is_opt_in_and_allows_join_without_code() {

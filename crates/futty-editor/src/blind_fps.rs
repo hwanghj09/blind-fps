@@ -3,35 +3,33 @@ use std::{collections::HashSet, time::Instant};
 use eframe::egui::{self, Align2, Color32, FontId, Key};
 use futty_mcp::{
     ArenaSnapshot, CAPTURE_TICKS, CueKind, GameSnapshot, PULSE_REACH, PULSE_TICKS, ZONE_RADIUS,
-    arena_marker,
+    arena_marker, training_arena,
 };
 use futty_render::EchoLight;
 use futty_runtime::{CharacterAim, GameInput, InputAction, Scene};
 use glam::{Quat, Vec3, Vec3Swizzles};
 use uuid::Uuid;
 
-use crate::blind_audio::{BlindAudio, Sound};
+use crate::{
+    blind_audio::{BlindAudio, Sound},
+    blind_settings::{BlindSettings, Control},
+};
 
 pub(crate) const INK: Color32 = Color32::from_rgb(9, 16, 24);
 pub(crate) const PAPER: Color32 = Color32::from_rgb(223, 238, 243);
 pub(crate) const MUTED: Color32 = Color32::from_rgb(143, 166, 180);
 pub(crate) const ICE: Color32 = Color32::from_rgb(117, 226, 232);
 const AMBER: Color32 = Color32::from_rgb(249, 179, 120);
-pub(crate) const CONTROLS: [(&str, &str); 6] = [
-    ("WASD / Mouse", "Move / aim"),
-    ("Q", "Tap cane"),
-    ("Click / Space · R", "Fire · reload"),
-    ("G / H", "Ping objective / replay last echo"),
-    ("F3 / F5", "Toggle faint silhouettes / ripples"),
-    ("Esc / F6", "Release mouse / return to menu"),
-];
-
 pub(crate) struct BlindView {
     dim: bool,
     ripples: bool,
     zone: Vec3,
     landmark: Vec3,
     warehouse: bool,
+    training: bool,
+    settings: BlindSettings,
+    tapped: bool,
+    hits: u16,
     own: Option<usize>,
     audio: BlindAudio,
     last_frame: Option<(u64, Instant)>,
@@ -61,6 +59,10 @@ impl BlindView {
             zone,
             landmark,
             warehouse: scene.name.contains("Warehouse"),
+            training: training_arena(scene),
+            settings: BlindSettings::default(),
+            tapped: false,
+            hits: 0,
             audio: BlindAudio::default(),
             own: None,
             last_frame: None,
@@ -75,6 +77,11 @@ impl BlindView {
             next_beacon: 0,
             next_landmark: 0,
         })
+    }
+
+    pub(crate) fn set_settings(&mut self, settings: BlindSettings) {
+        self.settings = settings;
+        self.audio.set_gain(settings.effects_gain());
     }
 
     pub(crate) fn echo(&self, snapshot: Option<&GameSnapshot>, now: Instant) -> EchoLight {
@@ -110,7 +117,10 @@ impl BlindView {
         ctx: &egui::Context,
         mut keys: GameInput,
         aim: &mut Option<CharacterAim>,
+        settings: BlindSettings,
+        mouse: bool,
     ) -> GameInput {
+        use Control::*;
         ctx.input(|input| {
             let step = input.stable_dt.clamp(0.005, 0.05);
             let axis = |positive, negative| {
@@ -122,29 +132,32 @@ impl BlindView {
                     axis(Key::ArrowRight, Key::ArrowLeft) * step * 75.0,
                     axis(Key::ArrowUp, Key::ArrowDown) * step * 54.0,
                 ]);
-                if input.key_pressed(Key::C) {
+                if settings.read(Center, input, mouse).pressed {
                     *a = CharacterAim::from_degrees([a.degrees()[0], 0.0]).unwrap_or(*a);
                 }
             }
-            keys.actions[InputAction::Interact as usize].held = input.key_down(Key::Q);
-            keys.actions[InputAction::Interact as usize].pressed = input.key_pressed(Key::Q);
-            keys.actions[InputAction::Fire as usize].held |= input.key_down(Key::Space);
-            keys.actions[InputAction::Fire as usize].pressed |= input.key_pressed(Key::Space);
-            keys.actions[InputAction::Reload as usize].held = input.key_down(Key::R);
-            keys.actions[InputAction::Jump as usize].held = false;
+            for (action, control) in [
+                (InputAction::MoveForward, Forward),
+                (InputAction::MoveBackward, Back),
+                (InputAction::MoveLeft, Left),
+                (InputAction::MoveRight, Right),
+                (InputAction::Interact, Cane),
+                (InputAction::Fire, Fire),
+                (InputAction::Reload, Reload),
+            ] {
+                keys.actions[action as usize] = settings.read(control, input, mouse);
+            }
+            let alternate = settings.read(FireAlt, input, mouse);
+            let fire = &mut keys.actions[InputAction::Fire as usize];
+            fire.held |= alternate.held;
+            fire.pressed |= alternate.pressed;
+            fire.released |= alternate.released;
+            keys.actions[InputAction::Jump as usize] = Default::default();
         });
-        keys.forward = ctx.input(|input| input.key_down(Key::W));
-        keys.left = ctx.input(|input| input.key_down(Key::A));
-        keys.backward = ctx.input(|input| input.key_down(Key::S));
-        keys.right = ctx.input(|input| input.key_down(Key::D));
-        for (action, held) in [
-            (InputAction::MoveForward, keys.forward),
-            (InputAction::MoveLeft, keys.left),
-            (InputAction::MoveBackward, keys.backward),
-            (InputAction::MoveRight, keys.right),
-        ] {
-            keys.actions[action as usize].held = held;
-        }
+        keys.forward = keys.action(InputAction::MoveForward).held;
+        keys.left = keys.action(InputAction::MoveLeft).held;
+        keys.backward = keys.action(InputAction::MoveBackward).held;
+        keys.right = keys.action(InputAction::MoveRight).held;
         keys
     }
 
@@ -156,10 +169,19 @@ impl BlindView {
         local_aim: Option<CharacterAim>,
         problem: Option<&str>,
         now: Instant,
+        controls: Option<bool>,
     ) -> bool {
         self.audio.update();
-        let [help, silhouettes, ripples, beacon, echo] = ctx.input(|input| {
-            [Key::F1, Key::F3, Key::F5, Key::G, Key::H].map(|key| input.key_pressed(key))
+        let [help, silhouettes, ripples, beacon, echo] = controls.map_or([false; 5], |mouse| {
+            ctx.input(|input| {
+                [
+                    input.key_pressed(Key::F1),
+                    input.key_pressed(Key::F3),
+                    input.key_pressed(Key::F5),
+                    self.settings.read(Control::Ping, input, mouse).pressed,
+                    self.settings.read(Control::Echo, input, mouse).pressed,
+                ]
+            })
         });
         if help {
             self.show_help = !self.show_help;
@@ -248,6 +270,10 @@ impl BlindView {
                 let local = cue.3 as usize == index && !matches!(cue.1, CueKind::Echo);
                 if cue.1 == CueKind::Cane && local {
                     self.contact = None;
+                    self.tapped = true;
+                }
+                if self.training && local && cue.1 == CueKind::Hit {
+                    self.hits = self.hits.saturating_add(1);
                 }
                 if cue.1 == CueKind::Enemy || (cue.1 == CueKind::Echo && self.contact.is_none()) {
                     self.contact = Some((cue.1, cue.position()));
@@ -350,29 +376,46 @@ impl BlindView {
         );
         painter.add(cut_plate(score, fill, border));
         let [blue, amber] = arena.state.score.map(|score| score / 60);
-        for (edge, color, points, label, align) in [
-            (score.left_top(), ICE, blue, "BLUE", Align2::LEFT_TOP),
-            (score.right_top(), AMBER, amber, "AMBER", Align2::RIGHT_TOP),
-        ] {
-            let x = if align == Align2::LEFT_TOP {
-                15.0
-            } else {
-                -15.0
-            };
+        if self.training {
             painter.text(
-                edge + egui::vec2(x, 8.0),
-                align,
-                label,
-                FontId::monospace(10.0),
-                color,
+                score.left_top() + egui::vec2(12.0, 7.0),
+                Align2::LEFT_TOP,
+                "TRAINING",
+                FontId::monospace(11.0),
+                ICE,
             );
             painter.text(
-                edge + egui::vec2(x, 21.0),
-                align,
-                format!("{points:02}"),
-                FontId::monospace(30.0),
+                score.right_top() + egui::vec2(-12.0, 7.0),
+                Align2::RIGHT_TOP,
+                format!("HITS  {}", self.hits),
+                FontId::monospace(11.0),
                 PAPER,
             );
+        } else {
+            for (edge, color, points, label, align) in [
+                (score.left_top(), ICE, blue, "BLUE", Align2::LEFT_TOP),
+                (score.right_top(), AMBER, amber, "AMBER", Align2::RIGHT_TOP),
+            ] {
+                let x = if align == Align2::LEFT_TOP {
+                    15.0
+                } else {
+                    -15.0
+                };
+                painter.text(
+                    edge + egui::vec2(x, 8.0),
+                    align,
+                    label,
+                    FontId::monospace(10.0),
+                    color,
+                );
+                painter.text(
+                    edge + egui::vec2(x, 21.0),
+                    align,
+                    format!("{points:02}"),
+                    FontId::monospace(30.0),
+                    PAPER,
+                );
+            }
         }
         let color = if arena.state.contested || arena.state.claim.or(arena.state.owner) == Some(1) {
             AMBER
@@ -391,10 +434,26 @@ impl BlindView {
             color,
             egui::Stroke::NONE,
         ));
+        let goal = if !self.training {
+            zone_status(arena)
+        } else if !self.tapped {
+            format!("{}  Tap cane", self.settings.label(Control::Cane))
+        } else if self.hits == 0 {
+            "Reveal and hit a target".into()
+        } else if arena.state.owner == Some(0) {
+            "Practice complete".into()
+        } else if arena.state.progress > 0 {
+            zone_status(arena)
+        } else {
+            format!(
+                "{}  Ping and hold the zone",
+                self.settings.label(Control::Ping)
+            )
+        };
         painter.text(
             point + egui::vec2(0.0, 27.0),
             Align2::CENTER_TOP,
-            zone_status(arena),
+            goal,
             FontId::proportional(12.0),
             color,
         );
@@ -485,7 +544,11 @@ impl BlindView {
             painter.text(
                 rect.center_bottom() - egui::vec2(0.0, 21.0),
                 Align2::CENTER_BOTTOM,
-                "Q  Cane     G  Ping     F1  Controls",
+                format!(
+                    "{}  Cane     {}  Ping     F1  Controls     F10  Settings",
+                    self.settings.label(Control::Cane),
+                    self.settings.label(Control::Ping)
+                ),
                 FontId::monospace(12.),
                 PAPER,
             );
@@ -519,7 +582,7 @@ impl BlindView {
             return;
         }
         let size: [f32; 2] = if self.show_help && result.is_none() && arena.respawn == 0 {
-            [396., 213.]
+            [420., 241.]
         } else {
             [380., 150.]
         };
@@ -575,7 +638,7 @@ impl BlindView {
             );
         } else {
             text(15., "Controls  /  F1 to close", 21., ICE);
-            for (i, (key, action)) in CONTROLS.iter().enumerate() {
+            for (i, (key, action)) in self.settings.shortcuts().iter().enumerate() {
                 text(
                     54. + i as f32 * 22.,
                     &format!("{key}   {action}"),

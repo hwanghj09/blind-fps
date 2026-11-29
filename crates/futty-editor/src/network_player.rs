@@ -23,6 +23,7 @@ use uuid::Uuid;
 
 use crate::{
     blind_fps::BlindView,
+    blind_settings::BlindSettings,
     hud_view,
     input::{InputSettings, MouseMode},
     network_audio::NetworkAudio,
@@ -60,6 +61,8 @@ pub(crate) struct NetworkPlayer {
     spawned: SpawnVisuals,
     audio: NetworkAudio,
     blind: Option<BlindView>,
+    blind_settings: BlindSettings,
+    input_blocked: bool,
     error: Option<String>,
 }
 
@@ -83,14 +86,16 @@ impl NetworkPlayer {
             .wgpu_render_state
             .clone()
             .ok_or("A wgpu device is required")?;
-        Self::connect(
+        let mut player = Self::connect(
             &cc.egui_ctx,
             gpu,
             InputSettings::load(cc.storage),
             path,
             address,
             code,
-        )
+        )?;
+        player.set_blind_settings(BlindSettings::load(cc.storage), false);
+        Ok(player)
     }
 
     pub(crate) fn connect(
@@ -222,6 +227,8 @@ impl NetworkPlayer {
             spawned: SpawnVisuals::default(),
             audio,
             blind,
+            blind_settings: BlindSettings::default(),
+            input_blocked: false,
             error: None,
         })
     }
@@ -247,6 +254,15 @@ impl NetworkPlayer {
         }
     }
 
+    pub(crate) fn set_blind_settings(&mut self, settings: BlindSettings, input_blocked: bool) {
+        self.input_blocked = input_blocked;
+        if let Some(view) = &mut self.blind {
+            self.blind_settings = settings;
+            self.input = settings.input();
+            view.set_settings(settings);
+        }
+    }
+
     pub(crate) fn connection_error(&self) -> Option<&str> {
         self.error.as_deref()
     }
@@ -257,7 +273,9 @@ impl eframe::App for NetworkPlayer {
         let ctx = ui.ctx().clone();
         let now = Instant::now();
         if ctx.current_pass_index() == 0 && self.error.is_none() {
-            let (keys, aim) = if let Some(view) = &mut self.first_person {
+            let (keys, aim) = if self.input_blocked {
+                (None, None)
+            } else if let Some(view) = &mut self.first_person {
                 let own = self.client.snapshot().and_then(|state| {
                     if state.finished()
                         || state
@@ -281,6 +299,7 @@ impl eframe::App for NetworkPlayer {
                 {
                     view.aim = Some(CharacterAim::from_rotation(rotation.normalize()));
                 }
+                let mouse = view.controls.mouse_ready();
                 let (_, input, _) = view.controls.input(
                     &ctx,
                     own.map(|_| ctx.viewport_rect()),
@@ -292,7 +311,13 @@ impl eframe::App for NetworkPlayer {
                 let keyboard =
                     self.blind.is_some() && own.is_some() && ctx.input(|input| input.focused);
                 let keys = if keyboard {
-                    Some(BlindView::control(&ctx, input, &mut view.aim))
+                    Some(BlindView::control(
+                        &ctx,
+                        input,
+                        &mut view.aim,
+                        self.blind_settings,
+                        mouse && !view.controls.cursor_free(),
+                    ))
                 } else {
                     (!view.controls.cursor_free()).then_some(input)
                 };
@@ -363,6 +388,11 @@ impl eframe::App for NetworkPlayer {
                 self.first_person.as_ref().and_then(|view| view.aim),
                 problem,
                 now,
+                (!self.input_blocked && ctx.input(|input| input.focused)).then_some(
+                    self.first_person
+                        .as_ref()
+                        .is_some_and(|view| view.controls.mouse_ready()),
+                ),
             ) && let Some(view) = &mut self.first_person
             {
                 view.aim = None;
@@ -646,7 +676,7 @@ impl eframe::App for NetworkPlayer {
                             view.controls.paint_first_person_with_prompt(
                                 ui,
                                 &response,
-                                true,
+                                !self.input_blocked,
                                 self.blind.is_none(),
                             );
                         }

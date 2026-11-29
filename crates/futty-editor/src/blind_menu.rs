@@ -12,6 +12,7 @@ use eframe::{
 use uuid::Uuid;
 
 use crate::{
+    blind_audio::{BlindAudio, Sound},
     blind_fps::{CONTROLS, ICE, INK, MUTED, PAPER, cut_plate},
     input::InputSettings,
     network_player::NetworkPlayer,
@@ -45,6 +46,7 @@ pub(crate) struct BlindMenu {
     root: PathBuf,
     gpu: eframe::egui_wgpu::RenderState,
     art: [egui::TextureHandle; 2],
+    audio: BlindAudio,
     input: InputSettings,
     server: String,
     codes: [String; 4],
@@ -79,6 +81,7 @@ impl BlindMenu {
         Ok(Self {
             root: root.to_owned(),
             art: [load_art(0)?, load_art(1)?],
+            audio: BlindAudio::default(),
             gpu: cc
                 .wgpu_render_state
                 .clone()
@@ -130,12 +133,18 @@ impl BlindMenu {
         })();
         match result {
             Ok(player) => {
+                self.audio.play(Sound::Search, 0.45);
                 self.player = Some(player);
                 self.roster = None;
                 self.notice.clear();
             }
-            Err(error) => self.return_to_menu(ctx, &error.to_string()),
+            Err(error) => self.connection_failed(ctx, &error.to_string()),
         }
+    }
+
+    fn connection_failed(&mut self, ctx: &egui::Context, error: &str) {
+        self.audio.play(Sound::Error, 0.49);
+        self.return_to_menu(ctx, error);
     }
 
     fn return_to_menu(&mut self, ctx: &egui::Context, notice: &str) {
@@ -152,14 +161,16 @@ impl BlindMenu {
 impl App for BlindMenu {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        self.audio.update();
         if self.playing && ctx.input(|i| i.key_pressed(Key::F6)) {
+            self.audio.play(Sound::Back, 0.40);
             self.return_to_menu(&ctx, "Returned to menu.");
         }
         if self.playing
             && let Some(player) = &mut self.player
         {
             if let Some(error) = player.connection_error().map(str::to_owned) {
-                self.return_to_menu(&ctx, &error);
+                self.connection_failed(&ctx, &error);
             } else if player.match_ready() {
                 player.ui(ui, frame);
                 return;
@@ -169,6 +180,7 @@ impl App for BlindMenu {
             }
         }
         if self.player.is_some() && ctx.input(|i| i.key_pressed(Key::Escape)) {
+            self.audio.play(Sound::Back, 0.40);
             self.return_to_menu(&ctx, "Match search canceled.");
         }
         if let Some(player) = &mut self.player {
@@ -178,12 +190,18 @@ impl App for BlindMenu {
                     player.ui(ui, frame);
                     return;
                 }
-                Ok((count, false)) => self.roster = Some(count),
-                Err(error) => self.return_to_menu(&ctx, &error.to_string()),
+                Ok((count, false)) => {
+                    if self.roster.is_some_and(|previous| count > previous) {
+                        self.audio.play(Sound::PlayerJoined, 0.48);
+                    }
+                    self.roster = Some(count);
+                }
+                Err(error) => self.connection_failed(&ctx, &error.to_string()),
             }
             ctx.request_repaint_after(Duration::from_millis(16));
         }
         let searching = self.player.is_some();
+        let selection = (self.map, self.solo, self.show_controls);
         let mut start = false;
         let mut cancel = false;
         if ctx.input(|i| i.key_pressed(Key::F1)) {
@@ -323,11 +341,14 @@ impl App for BlindMenu {
                     });
             });
         if cancel {
+            self.audio.play(Sound::Back, 0.40);
             self.return_to_menu(&ctx, "Match search canceled.");
         }
         if start {
             self.begin(&ctx);
             ctx.request_repaint();
+        } else if selection != (self.map, self.solo, self.show_controls) {
+            self.audio.play(Sound::Select, 0.44);
         }
     }
 }

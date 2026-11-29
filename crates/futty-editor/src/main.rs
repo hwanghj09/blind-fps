@@ -6,6 +6,7 @@ mod ai_setup;
 mod animation;
 mod assets;
 mod audio;
+mod blind_audio;
 mod blind_fps;
 mod blind_menu;
 mod camera;

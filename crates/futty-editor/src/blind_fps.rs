@@ -1,7 +1,6 @@
-use std::{collections::HashSet, f32::consts::TAU, time::Instant};
+use std::{collections::HashSet, time::Instant};
 
 use eframe::egui::{self, Align2, Color32, FontId, Key};
-use futty_audio::Audio;
 use futty_mcp::{
     ArenaSnapshot, CAPTURE_TICKS, CueKind, GameSnapshot, PULSE_REACH, PULSE_TICKS, ZONE_RADIUS,
     arena_marker,
@@ -10,6 +9,8 @@ use futty_render::EchoLight;
 use futty_runtime::{CharacterAim, GameInput, InputAction, Scene};
 use glam::{Quat, Vec3, Vec3Swizzles};
 use uuid::Uuid;
+
+use crate::blind_audio::{BlindAudio, Sound};
 
 pub(crate) const INK: Color32 = Color32::from_rgb(9, 16, 24);
 pub(crate) const PAPER: Color32 = Color32::from_rgb(223, 238, 243);
@@ -30,14 +31,14 @@ pub(crate) struct BlindView {
     ripples: bool,
     zone: Vec3,
     landmark: Vec3,
-    landmark_clip: u8,
+    warehouse: bool,
     own: Option<usize>,
-    audio: Audio,
-    sound_error: bool,
+    audio: BlindAudio,
     last_frame: Option<(u64, Instant)>,
     heard: HashSet<(u64, CueKind, [i16; 2], u8)>,
     contact: Option<(CueKind, Vec3)>,
-    last_zone: (Option<u8>, Option<u8>, bool, bool),
+    last_zone: (Option<u8>, bool),
+    was_ready: bool,
     last_round: u64,
     down: bool,
     result_tick: Option<u64>,
@@ -54,67 +55,26 @@ impl BlindView {
             .iter()
             .find(|object| object.tags.iter().any(|t| t == "blind_fps_landmark"))
             .map_or(zone, |object| object.transform.translation);
-        let mut result = Self {
+        Some(Self {
             dim: false,
             ripples: true,
             zone,
             landmark,
-            landmark_clip: if scene.name.contains("Warehouse") {
-                16
-            } else {
-                15
-            },
-            audio: Audio::default(),
-            sound_error: false,
+            warehouse: scene.name.contains("Warehouse"),
+            audio: BlindAudio::default(),
             own: None,
             last_frame: None,
             heard: HashSet::new(),
             contact: None,
-            last_zone: (None, None, false, false),
+            last_zone: (None, false),
+            was_ready: false,
             last_round: 0,
             down: false,
             result_tick: None,
             show_help: false,
             next_beacon: 0,
             next_landmark: 0,
-        };
-        for (id, (hz, duration, grit)) in [
-            (1490., 0.17, 0.34),
-            (720., 0.16, 0.10),
-            (460., 0.24, 0.03),
-            (890., 0.19, 0.0),
-            (115., 0.22, 0.79),
-            (1170., 0.09, 0.01),
-            (220., 0.18, 0.14),
-            (510., 0.13, 0.54),
-            (182., 0.11, 0.49),
-            (1570., 0.15, 0.25),
-            (936., 0.14, 0.10),
-            (205., 0.10, 0.07),
-            (658., 0.36, 0.0),
-            (523., 0.24, 0.0),
-            (190., 0.32, 0.0),
-            (138., 0.52, 0.05),
-            (181., 0.54, 0.22),
-            (760., 0.52, 0.0),
-            (232., 0.54, 0.09),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            if result
-                .audio
-                .load(
-                    Uuid::from_u128(id as u128 + 1),
-                    "wav",
-                    &tone(hz, duration, grit),
-                )
-                .is_err()
-            {
-                result.sound_error = true;
-            }
-        }
-        Some(result)
+        })
     }
 
     pub(crate) fn echo(&self, snapshot: Option<&GameSnapshot>, now: Instant) -> EchoLight {
@@ -197,7 +157,7 @@ impl BlindView {
         problem: Option<&str>,
         now: Instant,
     ) -> bool {
-        let _ = self.audio.update();
+        self.audio.update();
         let [help, silhouettes, ripples, beacon, echo] = ctx.input(|input| {
             [Key::F1, Key::F3, Key::F5, Key::G, Key::H].map(|key| input.key_pressed(key))
         });
@@ -228,43 +188,55 @@ impl BlindView {
         let rotation = local_aim.map_or(network_aim, CharacterAim::rotation);
         let ready = arena.ready && problem.is_none();
         let inside = (self.zone - at).xz().length() <= ZONE_RADIUS && arena.respawn == 0;
-        let zone = (
-            arena.state.owner,
-            arena.state.claim,
-            arena.state.contested,
-            inside,
-        );
-        if ready
-            && !self.down
-            && self.result_tick.is_none()
-            && zone != self.last_zone
-            && (zone.0 != self.last_zone.0 || zone.2 != self.last_zone.2)
-        {
-            self.spatial(if zone.2 { 14 } else { 13 }, self.zone, at, rotation, 0.36);
+        let fresh_round = self.last_round != arena.round;
+        let just_down = !self.down && arena.respawn > 0;
+        let reset = (self.down && arena.respawn == 0) || fresh_round;
+        if ready && ((!self.was_ready || fresh_round) && arena.state.winner.is_none()) {
+            self.audio.play(Sound::MatchReady, 0.40);
+            self.next_beacon = state.tick + 47;
+            self.next_landmark = state.tick + 78;
         }
-        self.last_zone = zone;
-        if ready && arena.respawn > 0 && !self.down {
-            self.play(6, 0.35, 0.0, 0.65);
-        }
-        let reset = (self.down && arena.respawn == 0) || self.last_round != arena.round;
+        self.was_ready = ready;
         if reset {
             self.contact = None;
+        }
+        if ready && just_down {
+            self.audio.play(Sound::Down, 0.61);
         }
         self.down = arena.respawn > 0;
         self.last_round = arena.round;
         if let Some(winner) = arena.state.winner {
             if self.result_tick.is_none() {
                 self.result_tick = Some(state.tick);
-                self.play(
-                    if winner as usize == index % 2 { 17 } else { 18 },
-                    0.43,
-                    0.0,
-                    1.0,
-                );
+                let sound = if winner as usize == index % 2 {
+                    Sound::Win
+                } else {
+                    Sound::Defeat
+                };
+                self.audio.play(sound, 0.53);
             }
         } else {
             self.result_tick = None;
         }
+        let zone = (arena.state.owner, arena.state.contested);
+        if ready && !self.down && !fresh_round && self.result_tick.is_none() {
+            if let Some(owner) = zone.0
+                && zone.0 != self.last_zone.0
+            {
+                let sound = if usize::from(owner) == index % 2 {
+                    Sound::Captured
+                } else {
+                    Sound::Lost
+                };
+                self.audio.play(sound, 0.49);
+                self.next_beacon = state.tick + 36;
+            } else if zone.1 && !self.last_zone.1 {
+                self.audio
+                    .spatial(Sound::Contested, self.zone, at, rotation, 0.54);
+                self.next_beacon = state.tick + 43;
+            }
+        }
+        self.last_zone = zone;
         if self.last_frame.is_none_or(|(tick, _)| tick != state.tick) {
             self.last_frame = Some((state.tick, now));
             self.heard
@@ -280,17 +252,25 @@ impl BlindView {
                 if cue.1 == CueKind::Enemy || (cue.1 == CueKind::Echo && self.contact.is_none()) {
                     self.contact = Some((cue.1, cue.position()));
                 }
-                let id = cue_id(cue.1);
-                let volume = match cue.1 {
-                    CueKind::Shot => 0.52,
-                    CueKind::Step | CueKind::Rubber | CueKind::Metal if local => 0.13,
-                    CueKind::Step | CueKind::Rubber | CueKind::Metal => 0.41,
-                    _ => 0.48,
+                if self.down && (local || cue.1 == CueKind::Hurt) {
+                    continue;
+                }
+                let sound = Sound::from_cue(cue.1, self.warehouse);
+                let volume = match sound {
+                    Sound::StationShot | Sound::WarehouseShot if local => 0.50,
+                    Sound::StationShot | Sound::WarehouseShot => 0.68,
+                    Sound::Cane | Sound::Echo | Sound::Enemy | Sound::Ally => 0.64,
+                    Sound::Tile | Sound::Rubber | Sound::Metal => 0.52,
+                    Sound::Hit | Sound::Hurt => 0.58,
+                    _ => 0.47,
                 };
-                if local {
-                    self.play(id, volume, 0.0, 1.0);
+                if local && matches!(sound, Sound::Tile | Sound::Rubber | Sound::Metal) {
+                    self.audio.footstep(sound, cue.0, cue.3);
+                } else if local {
+                    self.audio.play(sound, volume);
                 } else {
-                    self.spatial(id, cue.position(), at, rotation, volume);
+                    self.audio
+                        .spatial(sound, cue.position(), at, rotation, volume);
                 }
             }
         }
@@ -305,61 +285,47 @@ impl BlindView {
                     130
                 };
                 self.next_beacon = state.tick + interval;
-                self.spatial(
-                    if arena.state.contested { 14 } else { 13 },
+                self.audio.spatial(
+                    if arena.state.contested {
+                        Sound::Contested
+                    } else {
+                        Sound::Beacon
+                    },
                     self.zone,
                     at,
                     rotation,
-                    if inside { 0.26 } else { 0.21 },
+                    if inside { 0.34 } else { 0.31 },
                 );
             }
             if state.tick >= self.next_landmark {
                 self.next_landmark = state.tick + 141;
-                self.spatial(self.landmark_clip, self.landmark, at, rotation, 0.21);
+                let landmark = if self.warehouse {
+                    Sound::Warehouse
+                } else {
+                    Sound::Station
+                };
+                self.audio
+                    .spatial(landmark, self.landmark, at, rotation, 0.30);
             }
         }
         if beacon && ready && !self.down {
-            self.spatial(13, self.zone, at, rotation, 0.62);
+            self.audio
+                .spatial(Sound::Beacon, self.zone, at, rotation, 0.82);
         }
         if echo
             && ready
             && !self.down
             && let Some((kind, point)) = self.contact
         {
-            self.spatial(cue_id(kind), point, at, rotation, 0.56);
+            self.audio.spatial(
+                Sound::from_cue(kind, self.warehouse),
+                point,
+                at,
+                rotation,
+                0.70,
+            );
         }
         reset
-    }
-
-    fn play(&mut self, id: u8, gain: f32, pan: f32, rate: f64) {
-        if !self.sound_error {
-            self.sound_error = self
-                .audio
-                .play_panned(
-                    Uuid::nil(),
-                    Uuid::from_u128(id as u128 + 1),
-                    gain,
-                    false,
-                    pan,
-                    rate,
-                )
-                .is_err();
-        }
-    }
-
-    fn spatial(&mut self, id: u8, target: Vec3, at: Vec3, rotation: Quat, gain: f32) {
-        let delta = (target - at).with_y(0.0);
-        let forward = (rotation * Vec3::NEG_Z).with_y(0.0).normalize_or_zero();
-        let right = (rotation * Vec3::X).with_y(0.0).normalize_or_zero();
-        let distance = delta.length();
-        let relative = delta.normalize_or_zero();
-        let pan = right.dot(relative).clamp(-1.0, 1.0);
-        let rate = if forward.dot(relative) < 0.0 {
-            0.83
-        } else {
-            1.0
-        };
-        self.play(id, gain / (1.0 + distance * 0.15), pan, rate);
     }
 
     pub(crate) fn hud(&self, ui: &egui::Ui, rect: egui::Rect, snapshot: Option<&GameSnapshot>) {
@@ -524,7 +490,7 @@ impl BlindView {
                 PAPER,
             );
         }
-        if self.sound_error {
+        if self.audio.failed() {
             painter.text(
                 rect.center_bottom() - egui::vec2(0.0, 76.0),
                 Align2::CENTER_BOTTOM,
@@ -662,53 +628,4 @@ fn zone_status(arena: &ArenaSnapshot) -> String {
 
 fn team(team: u8) -> &'static str {
     if team == 0 { "Blue" } else { "Amber" }
-}
-
-fn cue_id(kind: CueKind) -> u8 {
-    match kind {
-        CueKind::Cane => 0,
-        CueKind::Echo => 1,
-        CueKind::Enemy => 2,
-        CueKind::Ally => 3,
-        CueKind::Shot => 4,
-        CueKind::Hit => 5,
-        CueKind::Hurt => 6,
-        CueKind::Step => 7,
-        CueKind::Rubber => 8,
-        CueKind::Metal => 9,
-        CueKind::Reload => 10,
-        CueKind::Dry => 11,
-        CueKind::Respawn => 12,
-    }
-}
-
-fn tone(hz: f32, seconds: f32, grit: f32) -> Vec<u8> {
-    const RATE: u32 = 22_050;
-    let samples = (seconds * RATE as f32) as u32;
-    let bytes = samples * 2;
-    let mut out = Vec::with_capacity((bytes + 44) as usize);
-    out.extend(b"RIFF");
-    out.extend((bytes + 36).to_le_bytes());
-    out.extend(b"WAVEfmt ");
-    out.extend(16u32.to_le_bytes());
-    out.extend(1u16.to_le_bytes());
-    out.extend(1u16.to_le_bytes());
-    out.extend(RATE.to_le_bytes());
-    out.extend((RATE * 2).to_le_bytes());
-    out.extend(2u16.to_le_bytes());
-    out.extend(16u16.to_le_bytes());
-    out.extend(b"data");
-    out.extend(bytes.to_le_bytes());
-    let mut noise = 9177u32;
-    for index in 0..samples {
-        let t = index as f32 / RATE as f32;
-        let envelope = (t / 0.008).min(1.0) * (1.0 - t / seconds).powi(2);
-        noise = noise.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-        let grain = (noise >> 16) as f32 / 32_768.0 - 1.0;
-        let phase = TAU * hz * t * (1.0 - 0.14 * t / seconds);
-        let sample =
-            (phase.sin() * (1.0 - grit) + (phase * 1.48).sin() * 0.16 + grain * grit) * envelope;
-        out.extend(((sample * 23_000.0) as i16).to_le_bytes());
-    }
-    out
 }

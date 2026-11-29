@@ -73,9 +73,11 @@ impl NetworkPlayer {
         let code = if address.ip().is_loopback() {
             None
         } else {
-            let code = std::env::var("FUTTY_ROOM_CODE")
-                .map_err(|_| "Set FUTTY_ROOM_CODE to the host's room code before joining")?;
-            Some(Uuid::parse_str(code.trim())?)
+            std::env::var("FUTTY_ROOM_CODE")
+                .ok()
+                .filter(|code| !code.trim().is_empty())
+                .map(|code| Uuid::parse_str(code.trim()))
+                .transpose()?
         };
         let gpu = cc
             .wgpu_render_state

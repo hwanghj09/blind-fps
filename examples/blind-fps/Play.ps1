@@ -22,9 +22,7 @@ try {
         throw "Game.exe was not found. Extract the entire Blind FPS client package first."
     }
     $port = @{ station = 37930; warehouse = 37931; 'station-1v1' = 37932; 'warehouse-1v1' = 37933 }[$Map]
-    if ($Server -ne "127.0.0.1") {
-        if (-not $RoomCode) { $RoomCode = $env:FUTTY_ROOM_CODE }
-        if (-not $RoomCode) { $RoomCode = Read-Host "Paste or type the room code, then press Enter" }
+    if ($RoomCode) {
         $roomId = [Guid]::Empty
         if (-not [Guid]::TryParse($RoomCode, [ref]$roomId)) {
             throw "The room code must be the UUID supplied by the server."

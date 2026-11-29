@@ -176,6 +176,14 @@ struct Game {
 }
 
 impl Game {
+    fn enable_public_queue(&mut self) -> Result<(), &'static str> {
+        if self.arena.is_none() {
+            return Err("Public matchmaking requires a Blind FPS arena");
+        }
+        self.room_code = None;
+        Ok(())
+    }
+
     fn load(path: &Path, room_code: Option<Uuid>) -> Result<Self, Box<dyn std::error::Error>> {
         let source = PlaySource::load(path).map_err(|error| error.message.to_string())?;
         Self::from_source(source, room_code)
@@ -1093,7 +1101,7 @@ pub fn serve(scene: &Path, port: u16) -> Result<(), Box<dyn std::error::Error>> 
     serve_at(scene, SocketAddrV4::new(Ipv4Addr::LOCALHOST, port), None)
 }
 
-/// Run a room-code-gated multiplayer game on the selected private IPv4 interface.
+/// Run multiplayer on the selected private IPv4 interface.
 pub fn serve_lan(scene: &Path, address: SocketAddrV4) -> Result<(), Box<dyn std::error::Error>> {
     if !address.ip().is_private() {
         return Err("Choose an explicit private LAN IPv4 address".into());
@@ -1106,12 +1114,19 @@ fn serve_at(
     address: SocketAddrV4,
     room_code: Option<Uuid>,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let game = Game::load(scene, room_code)?;
+    let mut game = Game::load(scene, room_code)?;
+    let public =
+        room_code.is_some() && std::env::var("FUTTY_PUBLIC_MATCHMAKING").as_deref() == Ok("1");
+    if public {
+        game.enable_public_queue()?;
+    }
     let socket = UdpSocket::bind(address)?;
     socket.set_nonblocking(true)?;
     println!("{}", socket.local_addr()?);
-    if let Some(room_code) = room_code {
+    if let Some(room_code) = game.room_code {
         println!("Room code: {room_code}");
+    } else if public {
+        println!("Public matchmaking enabled");
     }
     io::stdout().flush()?;
     serve_game(game, socket, || true)
@@ -1193,6 +1208,33 @@ fn serve_game(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn blind_fps_public_queue_is_opt_in_and_allows_join_without_code() {
+        let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+        let code = Uuid::new_v4();
+        let mut game = Game::load(
+            &examples.join("blind-fps/station-1v1.futty.scene.ron"),
+            Some(code),
+        )
+        .unwrap();
+        let address = SocketAddr::from(([127, 0, 0, 1], 12345));
+        let join = || Request::Join {
+            version: VERSION,
+            room_code: None,
+        };
+        assert_eq!(game.handle(address, join()), Err("invalid_room_code"));
+        assert!(game.peers.iter().all(Option::is_none));
+        game.enable_public_queue().unwrap();
+        assert!(game.handle(address, join()).unwrap()["session_id"].is_string());
+        let mut other = Game::load(
+            &examples.join("local-multiplayer/Two Players.futty.scene.ron"),
+            Some(code),
+        )
+        .unwrap();
+        assert!(other.enable_public_queue().is_err());
+        assert_eq!(other.handle(address, join()), Err("invalid_room_code"));
+    }
 
     #[test]
     fn blind_fps_corner_returns_near_wall_before_far_wall() {

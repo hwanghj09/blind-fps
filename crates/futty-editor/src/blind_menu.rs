@@ -279,21 +279,6 @@ impl App for BlindMenu {
                                             }
                                         }
                                         ui.add_space(14.0);
-                                        let label = ui
-                                            .label(RichText::new("Room code").small().color(MUTED));
-                                        let index = self.code_index();
-                                        let code = ui.add_sized(
-                                            [width, 34.0],
-                                            egui::TextEdit::singleline(&mut self.codes[index])
-                                                .password(true)
-                                                .hint_text("Paste the code for this map")
-                                                .background_color(STEEL)
-                                                .text_color(PAPER),
-                                        );
-                                        let code = code.labelled_by(label.id);
-                                        start |= code.lost_focus()
-                                            && ctx.input(|input| input.key_pressed(Key::Enter));
-                                        ui.add_space(8.0);
                                         start |=
                                             menu_button(ui, "Find match", "ENTER", width, true)
                                                 .clicked();
@@ -318,10 +303,17 @@ impl App for BlindMenu {
                                         }
                                     }
                                     if !searching {
-                                        ui.collapsing("Server address", |ui| {
+                                        ui.collapsing("Server settings", |ui| {
                                             let label = ui.label("Server IPv4");
                                             ui.text_edit_singleline(&mut self.server)
                                                 .labelled_by(label.id);
+                                            let label = ui.label("Private room code (optional)");
+                                            let index = self.code_index();
+                                            ui.add(
+                                                egui::TextEdit::singleline(&mut self.codes[index])
+                                                    .password(true),
+                                            )
+                                            .labelled_by(label.id);
                                         });
                                     }
                                     ui.add_space(18.0);

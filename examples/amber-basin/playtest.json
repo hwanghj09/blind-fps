@@ -1,0 +1,32 @@
+{
+  "path": "examples/amber-basin/Amber Basin.futty.scene.ron",
+  "seed": 42,
+  "max_ticks": 400,
+  "expect": "running",
+  "expect_hud": {
+    "message": "Returned to camp",
+    "signal": "Signal lit / Free build",
+    "slot0": "9",
+    "slot1": "0",
+    "slot2": "> 0"
+  },
+  "steps": [
+    {"actions": ["fire"], "ticks": 2},
+    {"look": [-33.69, 0], "ticks": 2},
+    {"actions": ["fire"], "ticks": 2},
+    {"look": [67.38, 0], "ticks": 2},
+    {"actions": ["fire"], "ticks": 2},
+    {"look": [-33.69, -25], "ticks": 2},
+    {"actions": ["fire"], "ticks": 2},
+    {"actions": ["forward"], "look": [0, 25], "ticks": 36},
+    {"actions": ["interact"], "ticks": 2},
+    {"ticks": 2},
+    {"actions": ["interact"], "ticks": 2},
+    {"actions": ["reload"], "look": [-29.9, -22.35], "ticks": 2},
+    {"look": [29.9, -3], "ticks": 2},
+    {"actions": ["reload"], "ticks": 2},
+    {"look": [29.9, 3], "ticks": 2},
+    {"actions": ["reload"], "ticks": 2},
+    {"actions": ["retry"], "ticks": 4}
+  ]
+}

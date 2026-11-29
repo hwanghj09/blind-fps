@@ -1,0 +1,36 @@
+(
+    format_version: 19,
+    dimension: TwoD,
+    scene_uuid: "a4b30bab-cf6e-453f-970c-86fb60c974ce",
+    name: "Two Players",
+    local_coop: true,
+    main_camera: Some("df0d3b42-e912-48c0-85a4-61fe008dde26"),
+    entities: [
+        (
+            uuid: "df0d3b42-e912-48c0-85a4-61fe008dde26",
+            name: "2D Camera",
+            transform: (translation: (0.0, 0.0, 10.0), rotation: (0.0, 0.0, 0.0, 1.0), scale: (1.0, 1.0, 1.0)),
+            color: (1.0, 1.0, 1.0),
+            spin: false,
+            camera: Some((projection: Orthographic, fov: 50.0, size: 4.0, near: 0.05, far: 250.0)),
+        ),
+        (
+            uuid: "71cb9341-b8d3-4be6-8fb4-ae2683146ce2",
+            name: "Player One",
+            transform: (translation: (-2.0, 0.0, 0.0), rotation: (0.0, 0.0, 0.0, 1.0), scale: (0.6, 0.6, 0.4)),
+            color: (0.20, 0.82, 0.85),
+            spin: false,
+            character: Some((radius: 0.25, height: 0.5, origin_height: 0.0, speed: 4.0, jump_speed: 0.0, collision_mask: 4294967295, mode: top_down_2d)),
+            health: Some((max: 100.0)),
+        ),
+        (
+            uuid: "47781752-4d75-4791-8680-3828e2d2699e",
+            name: "Player Two",
+            transform: (translation: (2.0, 0.0, 0.0), rotation: (0.0, 0.0, 0.0, 1.0), scale: (0.6, 0.6, 0.4)),
+            color: (1.0, 0.68, 0.26),
+            spin: false,
+            character: Some((radius: 0.25, height: 0.5, origin_height: 0.0, speed: 4.0, jump_speed: 0.0, collision_mask: 4294967295, mode: top_down_2d)),
+            health: Some((max: 100.0)),
+        ),
+    ],
+)

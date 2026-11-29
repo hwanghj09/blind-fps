@@ -1,0 +1,166 @@
+(
+    format_version: 19,
+    dimension: ThreeD,
+    scene_uuid: "221bc798-20f3-48b2-ac78-7c99bff891a0",
+    name: "Relay Gate",
+    local_coop: true,
+    main_camera: Some("221bc798-20f3-48b2-ac78-7c99bff891a1"),
+    entities: [
+        (
+            uuid: "221bc798-20f3-48b2-ac78-7c99bff891a1",
+            name: "Arena Camera",
+            transform: (translation: (0.0, 9.0, 9.0), rotation: (-0.3826834, 0.0, 0.0, 0.9238795), scale: (1.0, 1.0, 1.0)),
+            color: (1.0, 1.0, 1.0),
+            spin: false,
+            camera: Some((projection: Perspective, fov: 50.0, size: 6.0, near: 0.05, far: 100.0)),
+            script: Some("221bc798-20f3-48b2-ac78-7c99bff891ae"),
+        ),
+        (
+            uuid: "221bc798-20f3-48b2-ac78-7c99bff891a2",
+            name: "Teal Player",
+            tags: ["teal"],
+            transform: (translation: (-1.5, 0.55, 3.2), rotation: (0.0, 0.0, 0.0, 1.0), scale: (0.5, 1.1, 0.5)),
+            color: (0.18, 0.88, 0.83),
+            spin: false,
+            character: Some((radius: 0.25, height: 1.1, origin_height: 0.55, speed: 4.0, jump_speed: 3.5, collision_mask: 4294967295)),
+        ),
+        (
+            uuid: "221bc798-20f3-48b2-ac78-7c99bff891a3",
+            name: "Amber Player",
+            tags: ["amber"],
+            transform: (translation: (1.5, 0.55, 3.2), rotation: (0.0, 0.0, 0.0, 1.0), scale: (0.5, 1.1, 0.5)),
+            color: (1.0, 0.65, 0.25),
+            spin: false,
+            character: Some((radius: 0.25, height: 1.1, origin_height: 0.55, speed: 4.0, jump_speed: 3.5, collision_mask: 4294967295)),
+        ),
+        (
+            uuid: "221bc798-20f3-48b2-ac78-7c99bff891a4",
+            name: "Arena Floor",
+            transform: (translation: (0.0, -0.25, 0.0), rotation: (0.0, 0.0, 0.0, 1.0), scale: (8.2, 0.5, 9.0)),
+            color: (0.22, 0.29, 0.37),
+            spin: false,
+            body: Some((motion: Fixed, size: (1.0, 1.0, 1.0), center: (0.0, 0.0, 0.0), mass: 1.0, gravity_scale: 1.0, friction: 0.6, restitution: 0.0, sensor: false)),
+        ),
+        (
+            uuid: "221bc798-20f3-48b2-ac78-7c99bff891a5",
+            name: "Relay Gate",
+            tags: ["relay_gate", "network_sync"],
+            transform: (translation: (0.0, 0.6, 0.1), rotation: (0.0, 0.0, 0.0, 1.0), scale: (8.0, 1.2, 0.42)),
+            color: (0.46, 0.55, 0.68),
+            spin: false,
+            body: Some((motion: Fixed, size: (1.0, 1.0, 1.0), center: (0.0, 0.0, 0.0), mass: 1.0, gravity_scale: 1.0, friction: 0.6, restitution: 0.0, sensor: false)),
+        ),
+        (
+            uuid: "221bc798-20f3-48b2-ac78-7c99bff891a6",
+            name: "West Rail",
+            transform: (translation: (-4.0, 0.5, 0.0), rotation: (0.0, 0.0, 0.0, 1.0), scale: (0.22, 1.0, 9.0)),
+            color: (0.34, 0.42, 0.55),
+            spin: false,
+            body: Some((motion: Fixed, size: (1.0, 1.0, 1.0), center: (0.0, 0.0, 0.0), mass: 1.0, gravity_scale: 1.0, friction: 0.6, restitution: 0.0, sensor: false)),
+        ),
+        (
+            uuid: "221bc798-20f3-48b2-ac78-7c99bff891a7",
+            name: "East Rail",
+            transform: (translation: (4.0, 0.5, 0.0), rotation: (0.0, 0.0, 0.0, 1.0), scale: (0.22, 1.0, 9.0)),
+            color: (0.34, 0.42, 0.55),
+            spin: false,
+            body: Some((motion: Fixed, size: (1.0, 1.0, 1.0), center: (0.0, 0.0, 0.0), mass: 1.0, gravity_scale: 1.0, friction: 0.6, restitution: 0.0, sensor: false)),
+        ),
+        (
+            uuid: "221bc798-20f3-48b2-ac78-7c99bff891a8",
+            name: "Teal Switch",
+            tags: ["teal_switch"],
+            transform: (translation: (-2.7, 0.06, 1.65), rotation: (0.0, 0.0, 0.0, 1.0), scale: (1.25, 0.12, 1.25)),
+            primitive: Cylinder,
+            color: (0.09, 0.63, 0.58),
+            spin: false,
+        ),
+        (
+            uuid: "221bc798-20f3-48b2-ac78-7c99bff891a9",
+            name: "Amber Switch",
+            tags: ["amber_switch"],
+            transform: (translation: (2.7, 0.06, 1.65), rotation: (0.0, 0.0, 0.0, 1.0), scale: (1.25, 0.12, 1.25)),
+            primitive: Cylinder,
+            color: (0.85, 0.43, 0.14),
+            spin: false,
+        ),
+        (
+            uuid: "221bc798-20f3-48b2-ac78-7c99bff891aa",
+            name: "Teal Exit",
+            tags: ["teal_exit"],
+            transform: (translation: (-2.7, 0.06, -2.6), rotation: (0.0, 0.0, 0.0, 1.0), scale: (1.3, 0.12, 1.3)),
+            color: (0.18, 0.88, 0.83),
+            spin: false,
+        ),
+        (
+            uuid: "221bc798-20f3-48b2-ac78-7c99bff891ab",
+            name: "Amber Exit",
+            tags: ["amber_exit"],
+            transform: (translation: (2.7, 0.06, -2.6), rotation: (0.0, 0.0, 0.0, 1.0), scale: (1.3, 0.12, 1.3)),
+            color: (1.0, 0.65, 0.25),
+            spin: false,
+        ),
+        (
+            uuid: "221bc798-20f3-48b2-ac78-7c99bff891ac",
+            name: "Arena Sun",
+            transform: (translation: (-5.0, 9.0, 6.0), rotation: (-0.4553992, -0.25546783, 0.0, 0.8528468), scale: (1.0, 1.0, 1.0)),
+            color: (1.0, 1.0, 1.0),
+            spin: false,
+            light: Some((kind: Directional, color: (1.0, 0.94, 0.85), intensity: 0.9, range: 8.0, cast_shadows: true, shadow_distance: 24.0)),
+        ),
+        (
+            uuid: "221bc798-20f3-48b2-ac78-7c99bff891ad",
+            name: "Exit Rail",
+            transform: (translation: (0.0, 0.35, -4.4), rotation: (0.0, 0.0, 0.0, 1.0), scale: (8.0, 0.7, 0.2)),
+            color: (0.34, 0.42, 0.55),
+            spin: false,
+            body: Some((motion: Fixed, size: (1.0, 1.0, 1.0), center: (0.0, 0.0, 0.0), mass: 1.0, gravity_scale: 1.0, friction: 0.6, restitution: 0.0, sensor: false)),
+        ),
+        (
+            uuid: "221bc798-20f3-48b2-ac78-7c99bff891af",
+            name: "Spawn Rail",
+            transform: (translation: (0.0, 0.35, 4.4), rotation: (0.0, 0.0, 0.0, 1.0), scale: (8.0, 0.7, 0.2)),
+            color: (0.34, 0.42, 0.55),
+            spin: false,
+            body: Some((motion: Fixed, size: (1.0, 1.0, 1.0), center: (0.0, 0.0, 0.0), mass: 1.0, gravity_scale: 1.0, friction: 0.6, restitution: 0.0, sensor: false)),
+        ),
+    ],
+    assets: [(id: "221bc798-20f3-48b2-ac78-7c99bff891ae", name: "Relay Rules", kind: Script)],
+    script_sources: {
+        "221bc798-20f3-48b2-ac78-7c99bff891ae": r#"
+fn on_pad(pad, player) {
+    let target = find_tag(pad);
+    target != () && !find_nearby(target, player, 0.85).is_empty()
+}
+fn on_start(entity) {
+    this.open = false;
+    set_hud("pads", 0);
+    set_hud("stage", "Stand on both matching round switches");
+}
+fn on_update(entity, dt) {
+    if !this.open {
+        let teal = on_pad("teal_switch", "teal");
+        let amber = on_pad("amber_switch", "amber");
+        set_hud("pads", (if teal { 1 } else { 0 }) + (if amber { 1 } else { 0 }));
+        let gate = find_tag("relay_gate");
+        if teal && amber && gate != () {
+            this.open = true;
+            set_active(gate, false);
+            set_hud("stage", "Both players reach the far square pads");
+        }
+        return;
+    }
+    if on_pad("teal_exit", "teal") && on_pad("amber_exit", "amber") {
+        set_hud("stage", "Relay complete");
+        finish_game("success");
+    }
+}
+"#,
+    },
+    hud: [
+        (id: "221bc798-20f3-48b2-ac78-7c99bff891b0", kind: Text, label: "SWITCHES / 2", binding: "pads",
+            anchor: TopLeft, offset: (18.0, 18.0), size: (160.0, 54.0), color: (168, 236, 230), text_size: 20.0),
+        (id: "221bc798-20f3-48b2-ac78-7c99bff891b1", kind: Text, label: "", binding: "stage",
+            anchor: BottomLeft, offset: (18.0, 18.0), size: (350.0, 42.0), color: (236, 245, 251), text_size: 15.0),
+    ],
+)

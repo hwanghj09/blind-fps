@@ -1,0 +1,120 @@
+(
+    format_version: 19,
+    dimension: TwoD,
+    scene_uuid: "b3ed86bf-1fad-4a76-9156-8bd6e715d19c",
+    name: "Co-op Coin Hunt",
+    local_coop: true,
+    main_camera: Some("8951941b-a3e9-4c21-8002-18742f14a58e"),
+    entities: [
+        (
+            uuid: "8951941b-a3e9-4c21-8002-18742f14a58e",
+            name: "Arena Camera",
+            tags: ["scoreboard"],
+            transform: (translation: (0.0, 0.0, 10.0), rotation: (0.0, 0.0, 0.0, 1.0), scale: (1.0, 1.0, 1.0)),
+            color: (1.0, 1.0, 1.0),
+            spin: false,
+            camera: Some((projection: Orthographic, fov: 50.0, size: 3.2, near: 0.05, far: 250.0)),
+            script: Some("b0209400-456a-4d37-90ed-0dc2b596dbf0"),
+        ),
+        (
+            uuid: "71f4c629-11cd-4bcb-9777-5de518c856bf",
+            name: "Teal Player",
+            tags: ["teal"],
+            transform: (translation: (-1.5, 0.0, 0.0), rotation: (0.0, 0.0, 0.0, 1.0), scale: (0.65, 0.65, 0.45)),
+            color: (0.20, 0.82, 0.85),
+            spin: false,
+            character: Some((radius: 0.25, height: 0.5, origin_height: 0.0, speed: 4.0, jump_speed: 0.0, collision_mask: 4294967295, mode: top_down_2d)),
+            script: Some("ccf2ccfb-e3b3-4566-9476-33e7b60f777a"),
+        ),
+        (
+            uuid: "30b6f7f0-84cb-4aeb-a056-515cc167e23b",
+            name: "Amber Player",
+            tags: ["amber"],
+            transform: (translation: (1.5, 0.0, 0.0), rotation: (0.0, 0.0, 0.0, 1.0), scale: (0.65, 0.65, 0.45)),
+            color: (1.0, 0.68, 0.26),
+            spin: false,
+            character: Some((radius: 0.25, height: 0.5, origin_height: 0.0, speed: 4.0, jump_speed: 0.0, collision_mask: 4294967295, mode: top_down_2d)),
+            script: Some("ccf2ccfb-e3b3-4566-9476-33e7b60f777a"),
+        ),
+        (
+            uuid: "aefc5a48-9971-477f-bf0d-3a30a0121f74",
+            name: "Shared Coin",
+            tags: ["coin", "network_sync"],
+            transform: (translation: (0.0, 0.0, 0.0), rotation: (0.7071068, 0.0, 0.0, 0.7071068), scale: (0.55, 0.15, 0.55)),
+            primitive: Cylinder,
+            color: (1.0, 0.90, 0.46),
+            spin: false,
+            script: Some("bb9fdbc4-5045-4a3e-b152-67be091d1896"),
+        ),
+        (
+            uuid: "e8732b4f-ad8e-48df-902f-3ec248254b70",
+            name: "Teal Coin",
+            tags: ["coin", "network_sync"],
+            transform: (translation: (-2.8, 0.0, 0.0), rotation: (0.7071068, 0.0, 0.0, 0.7071068), scale: (0.55, 0.15, 0.55)),
+            primitive: Cylinder,
+            color: (0.30, 0.92, 0.95),
+            spin: false,
+            script: Some("bb9fdbc4-5045-4a3e-b152-67be091d1896"),
+            script_fields: {"owner": Text("teal")},
+        ),
+        (
+            uuid: "69e197eb-adf7-4b73-9277-e3411aba2946",
+            name: "Amber Coin",
+            tags: ["coin", "network_sync"],
+            transform: (translation: (2.8, 0.0, 0.0), rotation: (0.7071068, 0.0, 0.0, 0.7071068), scale: (0.55, 0.15, 0.55)),
+            primitive: Cylinder,
+            color: (1.0, 0.68, 0.30),
+            spin: false,
+            script: Some("bb9fdbc4-5045-4a3e-b152-67be091d1896"),
+            script_fields: {"owner": Text("amber")},
+        ),
+    ],
+    assets: [
+        (id: "b0209400-456a-4d37-90ed-0dc2b596dbf0", name: "Team Score", kind: Script),
+        (id: "ccf2ccfb-e3b3-4566-9476-33e7b60f777a", name: "Player Pickup", kind: Script),
+        (id: "bb9fdbc4-5045-4a3e-b152-67be091d1896", name: "Single Claim Coin", kind: Script),
+    ],
+    script_sources: {
+        "b0209400-456a-4d37-90ed-0dc2b596dbf0": r#"
+fn on_start(entity) {
+    this.coins = 0;
+    set_hud("team_coins", 0);
+    set_hud("goal", "Collect gold and both matching coins");
+}
+fn on_message(entity, sender, name) {
+    if name != "coin" || this.coins == 3 { return; }
+    this.coins += 1;
+    set_hud("team_coins", this.coins);
+    if this.coins == 3 {
+        set_hud("goal", "Team victory");
+        finish_game("success");
+    }
+}
+"#,
+        "ccf2ccfb-e3b3-4566-9476-33e7b60f777a": r#"
+fn on_update(entity, dt) {
+    for coin in find_nearby(entity, "coin", 0.64) {
+        send_event(coin, "pickup");
+    }
+}
+"#,
+        "bb9fdbc4-5045-4a3e-b152-67be091d1896": r#"
+fn fields() { #{ owner: "" } }
+fn on_start(entity) { this.claimed = false; }
+fn on_message(entity, sender, name) {
+    if name != "pickup" || this.claimed { return; }
+    let owner = param("owner");
+    if owner != "" && !(sender == find_tag(owner)) { return; }
+    this.claimed = true;
+    set_active(entity, false);
+    send_event(find_tag("scoreboard"), "coin");
+}
+"#,
+    },
+    hud: [
+        (id: "99be4967-4cea-49be-bdfd-580f291e14fc", kind: Text, label: "TEAM COINS / 3", binding: "team_coins",
+            anchor: TopLeft, offset: (16.0, 16.0), size: (144.0, 54.0), color: (249, 220, 151), text_size: 22.0),
+        (id: "72566f90-d84d-4d2f-b81e-03e773da19f3", kind: Text, label: "", binding: "goal",
+            anchor: BottomLeft, offset: (16.0, 16.0), size: (370.0, 40.0), color: (236, 245, 251), text_size: 15.0),
+    ],
+)

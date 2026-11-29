@@ -1,0 +1,10 @@
+(
+    format: 1,
+    scenes: (
+        start: "workshop",
+        scenes: {
+            "control": "Control Room.futty.scene.ron",
+            "workshop": "Relay Workshop.futty.scene.ron",
+        },
+    ),
+)

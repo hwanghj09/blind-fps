@@ -1,0 +1,77 @@
+(
+    format_version: 19,
+    scene_uuid: "5bfc942f-5434-4c02-9392-e18a9a3e5741",
+    name: "Control Room",
+    input: (capture_mouse: true),
+    main_camera: Some("5bfc942f-5434-4c02-9392-e18a9a3e5742"),
+    entities: [
+        (
+            uuid: "5bfc942f-5434-4c02-9392-e18a9a3e5742",
+            name: "Player",
+            transform: (translation: (0.0, 1.55, 3.5), rotation: (0.0, 0.0, 0.0, 1.0), scale: (1.0, 1.0, 1.0)),
+            color: (1.0, 1.0, 1.0),
+            spin: false,
+            camera: Some((projection: Perspective, fov: 60.0, size: 5.0, near: 0.05, far: 60.0)),
+            character: Some((radius: 0.3, height: 1.7, origin_height: 1.55, speed: 4.0, jump_speed: 3.3, collision_mask: 4294967295)),
+        ),
+        (
+            uuid: "5bfc942f-5434-4c02-9392-e18a9a3e5743",
+            name: "Control Floor",
+            transform: (translation: (0.0, -0.2, 1.5), rotation: (0.0, 0.0, 0.0, 1.0), scale: (6.0, 0.4, 7.0)),
+            color: (0.26, 0.28, 0.41),
+            spin: false,
+            body: Some((motion: Fixed, size: (1.0, 1.0, 1.0), center: (0.0, 0.0, 0.0), mass: 1.0, gravity_scale: 1.0, friction: 0.6, restitution: 0.0, sensor: false)),
+        ),
+        (
+            uuid: "5bfc942f-5434-4c02-9392-e18a9a3e5744",
+            name: "Finish Terminal",
+            transform: (translation: (0.0, 1.55, 0.65), rotation: (0.0, 0.0, 0.0, 1.0), scale: (0.92, 0.54, 0.46)),
+            color: (0.42, 0.72, 1.0),
+            spin: false,
+            interaction: Some((prompt: "Confirm the relay", range: 1.85)),
+            script: Some("5bfc942f-5434-4c02-9392-e18a9a3e574a"),
+        ),
+        (
+            uuid: "5bfc942f-5434-4c02-9392-e18a9a3e5745",
+            name: "Terminal Stand",
+            transform: (translation: (0.0, 0.65, 0.65), rotation: (0.0, 0.0, 0.0, 1.0), scale: (0.72, 1.3, 0.5)),
+            color: (0.32, 0.42, 0.58),
+            spin: false,
+        ),
+        (
+            uuid: "5bfc942f-5434-4c02-9392-e18a9a3e5746",
+            name: "Control Back Wall",
+            transform: (translation: (0.0, 1.55, -1.3), rotation: (0.0, 0.0, 0.0, 1.0), scale: (5.6, 3.1, 0.24)),
+            color: (0.34, 0.39, 0.55),
+            spin: false,
+            body: Some((motion: Fixed, size: (1.0, 1.0, 1.0), center: (0.0, 0.0, 0.0), mass: 1.0, gravity_scale: 1.0, friction: 0.6, restitution: 0.0, sensor: false)),
+        ),
+        (
+            uuid: "5bfc942f-5434-4c02-9392-e18a9a3e5747",
+            name: "Light",
+            transform: (translation: (-3.0, 6.0, 4.0), rotation: (-0.4553992, -0.25546783, 0.0, 0.8528468), scale: (1.0, 1.0, 1.0)),
+            color: (1.0, 1.0, 1.0),
+            spin: false,
+            light: Some((kind: Directional, color: (0.92, 0.91, 1.0), intensity: 1.08, range: 8.0, cast_shadows: true, shadow_distance: 20.0)),
+        ),
+    ],
+    assets: [(id: "5bfc942f-5434-4c02-9392-e18a9a3e574a", name: "Relay Completion", kind: Script)],
+    script_sources: {
+        "5bfc942f-5434-4c02-9392-e18a9a3e574a": r#"
+fn on_start(entity) {
+    set_hud("relay_status", if game_get("relay_power") == true { "ONLINE" } else { "OFFLINE" });
+}
+
+fn on_interact(entity, actor) {
+    if game_get("relay_power") != true { return; }
+    game_set("route_complete", true);
+    set_hud("relay_status", "COMPLETE");
+    finish_game("success");
+}
+"#,
+    },
+    hud: [
+        (id: "5bfc942f-5434-4c02-9392-e18a9a3e574b", kind: Text, label: "Relay", binding: "relay_status",
+            anchor: TopLeft, offset: (18.0, 18.0), size: (166.0, 56.0), color: (193, 219, 255), text_size: 19.0),
+    ],
+)

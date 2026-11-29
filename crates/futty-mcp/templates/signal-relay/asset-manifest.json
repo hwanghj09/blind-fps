@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "quality": "procedural prototype",
+  "art_direction": "art-direction.md",
+  "license_note": "Original Futty repository sources are listed per asset. Distribution follows the project license.",
+  "assets": [
+    {
+      "name": "Beacon Bot rig with Idle, Walk and Signal",
+      "path": "Assets/Futty/5c16e178-6828-4b31-83f1-84272ccf0001.glb",
+      "source": "examples/animation-playground/model.py",
+      "sha256": "53198770b38cf3109306f30ef9ef7e121ca38f3402604bbd769f7ed04e927ca4"
+    },
+    {
+      "name": "Mechanically patterned floor",
+      "path": "Assets/Futty/5c16e178-6828-4b31-83f1-84272ccf0002.png",
+      "source": "scripts/generate-signal-relay-assets.py",
+      "sha256": "cc9db7a36e021e58ea66679a411fa5a4aa85a6f4a67f44607aa6ffae603b889f"
+    },
+    {
+      "name": "Relay status panel",
+      "path": "Assets/Futty/5c16e178-6828-4b31-83f1-84272ccf0003.png",
+      "source": "scripts/generate-signal-relay-assets.py",
+      "sha256": "cbe8195f03142d27d5a96dff1cd372ee1d3b6646ac92d64a24c60f662795590e"
+    },
+    {
+      "name": "Console activation cue",
+      "path": "Assets/Futty/5c16e178-6828-4b31-83f1-84272ccf0004.wav",
+      "source": "scripts/generate-signal-relay-assets.py",
+      "sha256": "b005622265841bb1be16d1b5666142eb3e100343dfb0be007c3df24fdaf5f05c"
+    },
+    {
+      "name": "Looping background music",
+      "path": "Assets/Futty/5c16e178-6828-4b31-83f1-84272ccf0005.wav",
+      "source": "scripts/generate-signal-relay-assets.py",
+      "sha256": "f6c6ed6af402010b06c4d311f2c6d0f5d07cc48566aa0f6150e2d7fb07fedab7"
+    }
+  ]
+}

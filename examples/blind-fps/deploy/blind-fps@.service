@@ -1,0 +1,20 @@
+[Unit]
+Description=Blind FPS dedicated server (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/blind-fps
+EnvironmentFile=/etc/blind-fps/%i.conf
+ExecStart=/opt/blind-fps/Server --serve-lan /opt/blind-fps/%i.futty.scene.ron ${FUTTY_BIND}
+Restart=on-failure
+RestartSec=3
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

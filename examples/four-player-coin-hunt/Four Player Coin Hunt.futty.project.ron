@@ -1,0 +1,7 @@
+(
+    format: 1,
+    scenes: (
+        start: "arena",
+        scenes: {"arena": "Four Player Coin Hunt.futty.scene.ron"},
+    ),
+)

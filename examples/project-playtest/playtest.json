@@ -1,0 +1,18 @@
+{
+  "path": "examples/project-playtest/Relay Route.futty.project.ron",
+  "seed": 42,
+  "max_ticks": 120,
+  "route": [
+    {
+      "scene": "workshop",
+      "steps": [{"actions":["forward"],"ticks":24}, {"actions":["interact"],"ticks":4}]
+    },
+    {
+      "scene": "control",
+      "steps": [{"actions":["forward"],"ticks":24}, {"actions":["interact"],"ticks":4}]
+    }
+  ],
+  "expect": "success",
+  "expect_hud": {"relay_status":"COMPLETE"},
+  "expect_game_state": {"relay_power":true,"route_complete":true}
+}

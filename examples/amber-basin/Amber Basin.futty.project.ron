@@ -1,0 +1,9 @@
+(
+    format: 1,
+    scenes: (
+        start: "basin",
+        scenes: {
+            "basin": "Amber Basin.futty.scene.ron",
+        },
+    ),
+)

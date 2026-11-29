@@ -1,0 +1,19 @@
+[Unit]
+Description=Blind FPS TCP relay
+After=blind-fps@station.service blind-fps@warehouse.service
+Requires=blind-fps@station.service blind-fps@warehouse.service
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/blind-fps/relay.conf
+ExecStart=/usr/bin/python3 /opt/blind-fps/relay.py --upstream ${FUTTY_UPSTREAM}
+Restart=on-failure
+RestartSec=3
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

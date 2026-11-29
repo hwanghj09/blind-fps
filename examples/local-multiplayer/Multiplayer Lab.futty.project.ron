@@ -1,0 +1,10 @@
+(
+    format: 1,
+    scenes: (
+        start: "motion",
+        scenes: {
+            "cooperation": "Relay Console.futty.scene.ron",
+            "motion": "Beacon Motion.futty.scene.ron",
+        },
+    ),
+)

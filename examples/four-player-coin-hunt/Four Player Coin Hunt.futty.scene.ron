@@ -1,0 +1,205 @@
+(
+    format_version: 19,
+    dimension: TwoD,
+    scene_uuid: "52b24cf1-ea58-4b54-a05d-4a0c92829b06",
+    name: "Four Player Coin Hunt",
+    main_camera: Some("697db378-a6ce-4ab1-a962-000000000001"),
+    entities: [
+        (
+            uuid: "697db378-a6ce-4ab1-a962-000000000001",
+            name: "Arena Camera",
+            transform: (translation: (0.0, 0.0, 10.0), rotation: (0.0, 0.0, 0.0, 1.0), scale: (1.0, 1.0, 1.0)),
+            color: (1.0, 1.0, 1.0),
+            spin: false,
+            tags: ["scoreboard"],
+            camera: Some((projection: Orthographic, fov: 50.0, size: 3.45, near: 0.05, far: 250.0)),
+            script: Some("697db378-a6ce-4ab1-a962-000000000014"),
+        ),
+        (
+            uuid: "697db378-a6ce-4ab1-a962-000000000002",
+            name: "Teal Player",
+            transform: (translation: (-1.55, 0.0, 0.0), rotation: (0.0, 0.0, 0.0, 1.0), scale: (0.65, 0.65, 0.45)),
+            color: (0.2, 0.82, 0.85),
+            spin: false,
+            tags: ["network_player", "teal"],
+            character: Some((radius: 0.25, height: 0.5, origin_height: 0.0, speed: 4.0, jump_speed: 0.0, collision_mask: 4294967295, mode: top_down_2d)),
+            script: Some("697db378-a6ce-4ab1-a962-000000000015"),
+        ),
+        (
+            uuid: "697db378-a6ce-4ab1-a962-000000000003",
+            name: "Amber Player",
+            transform: (translation: (1.55, 0.0, 0.0), rotation: (0.0, 0.0, 0.0, 1.0), scale: (0.65, 0.65, 0.45)),
+            color: (1.0, 0.68, 0.26),
+            spin: false,
+            tags: ["network_player", "amber"],
+            character: Some((radius: 0.25, height: 0.5, origin_height: 0.0, speed: 4.0, jump_speed: 0.0, collision_mask: 4294967295, mode: top_down_2d)),
+            script: Some("697db378-a6ce-4ab1-a962-000000000015"),
+        ),
+        (
+            uuid: "697db378-a6ce-4ab1-a962-000000000004",
+            name: "Orchid Player",
+            transform: (translation: (0.0, -1.55, 0.0), rotation: (0.0, 0.0, 0.0, 1.0), scale: (0.65, 0.65, 0.45)),
+            color: (0.82, 0.48, 0.96),
+            spin: false,
+            tags: ["network_player", "orchid"],
+            character: Some((radius: 0.25, height: 0.5, origin_height: 0.0, speed: 4.0, jump_speed: 0.0, collision_mask: 4294967295, mode: top_down_2d)),
+            script: Some("697db378-a6ce-4ab1-a962-000000000015"),
+        ),
+        (
+            uuid: "697db378-a6ce-4ab1-a962-000000000005",
+            name: "Lime Player",
+            transform: (translation: (0.0, 1.55, 0.0), rotation: (0.0, 0.0, 0.0, 1.0), scale: (0.65, 0.65, 0.45)),
+            color: (0.65, 0.87, 0.34),
+            spin: false,
+            tags: ["network_player", "lime"],
+            character: Some((radius: 0.25, height: 0.5, origin_height: 0.0, speed: 4.0, jump_speed: 0.0, collision_mask: 4294967295, mode: top_down_2d)),
+            script: Some("697db378-a6ce-4ab1-a962-000000000015"),
+        ),
+        (
+            uuid: "697db378-a6ce-4ab1-a962-000000000006",
+            name: "Shared Gold",
+            transform: (translation: (0.0, 0.0, 0.0), rotation: (0.7071068, 0.0, 0.0, 0.7071068), scale: (0.55, 0.15, 0.55)),
+            color: (1.0, 0.9, 0.46),
+            spin: false,
+            tags: ["coin", "network_sync"],
+            primitive: Cylinder,
+            script: Some("697db378-a6ce-4ab1-a962-000000000016"),
+        ),
+        (
+            uuid: "697db378-a6ce-4ab1-a962-000000000007",
+            name: "Teal Coin",
+            transform: (translation: (-2.75, 0.0, 0.0), rotation: (0.7071068, 0.0, 0.0, 0.7071068), scale: (0.55, 0.15, 0.55)),
+            color: (0.2, 0.82, 0.85),
+            spin: false,
+            tags: ["coin", "network_sync"],
+            primitive: Cylinder,
+            script: Some("697db378-a6ce-4ab1-a962-000000000016"),
+            script_fields: {"owner": Text("teal")},
+        ),
+        (
+            uuid: "697db378-a6ce-4ab1-a962-000000000008",
+            name: "Amber Coin",
+            transform: (translation: (2.75, 0.0, 0.0), rotation: (0.7071068, 0.0, 0.0, 0.7071068), scale: (0.55, 0.15, 0.55)),
+            color: (1.0, 0.68, 0.26),
+            spin: false,
+            tags: ["coin", "network_sync"],
+            primitive: Cylinder,
+            script: Some("697db378-a6ce-4ab1-a962-000000000016"),
+            script_fields: {"owner": Text("amber")},
+        ),
+        (
+            uuid: "697db378-a6ce-4ab1-a962-000000000009",
+            name: "Orchid Coin",
+            transform: (translation: (0.0, -2.75, 0.0), rotation: (0.7071068, 0.0, 0.0, 0.7071068), scale: (0.55, 0.15, 0.55)),
+            color: (0.82, 0.48, 0.96),
+            spin: false,
+            tags: ["coin", "network_sync"],
+            primitive: Cylinder,
+            script: Some("697db378-a6ce-4ab1-a962-000000000016"),
+            script_fields: {"owner": Text("orchid")},
+        ),
+        (
+            uuid: "697db378-a6ce-4ab1-a962-00000000000a",
+            name: "Lime Coin",
+            transform: (translation: (0.0, 2.75, 0.0), rotation: (0.7071068, 0.0, 0.0, 0.7071068), scale: (0.55, 0.15, 0.55)),
+            color: (0.65, 0.87, 0.34),
+            spin: false,
+            tags: ["coin", "network_sync"],
+            primitive: Cylinder,
+            script: Some("697db378-a6ce-4ab1-a962-000000000016"),
+            script_fields: {"owner": Text("lime")},
+        ),
+        (
+            uuid: "697db378-a6ce-4ab1-a962-00000000000b",
+            name: "Court",
+            transform: (translation: (0.0, 0.0, -0.5), rotation: (0.0, 0.0, 0.0, 1.0), scale: (8.2, 6.25, 0.1)),
+            color: (0.11, 0.15, 0.23),
+            spin: false,
+        ),
+        (
+            uuid: "697db378-a6ce-4ab1-a962-00000000000c",
+            name: "Left rail",
+            transform: (translation: (-4.05, 0.0, -0.18), rotation: (0.0, 0.0, 0.0, 1.0), scale: (0.2, 6.3, 0.12)),
+            color: (0.27, 0.34, 0.47),
+            spin: false,
+            body: Some((motion: Fixed, size: (1.0, 1.0, 1.0), center: (0.0, 0.0, 0.0), mass: 1.0, gravity_scale: 1.0, friction: 0.6, restitution: 0.0, sensor: false)),
+        ),
+        (
+            uuid: "697db378-a6ce-4ab1-a962-00000000000d",
+            name: "Right rail",
+            transform: (translation: (4.05, 0.0, -0.18), rotation: (0.0, 0.0, 0.0, 1.0), scale: (0.2, 6.3, 0.12)),
+            color: (0.27, 0.34, 0.47),
+            spin: false,
+            body: Some((motion: Fixed, size: (1.0, 1.0, 1.0), center: (0.0, 0.0, 0.0), mass: 1.0, gravity_scale: 1.0, friction: 0.6, restitution: 0.0, sensor: false)),
+        ),
+        (
+            uuid: "697db378-a6ce-4ab1-a962-00000000000e",
+            name: "Lower rail",
+            transform: (translation: (0.0, -3.12, -0.18), rotation: (0.0, 0.0, 0.0, 1.0), scale: (8.3, 0.19, 0.12)),
+            color: (0.27, 0.34, 0.47),
+            spin: false,
+            body: Some((motion: Fixed, size: (1.0, 1.0, 1.0), center: (0.0, 0.0, 0.0), mass: 1.0, gravity_scale: 1.0, friction: 0.6, restitution: 0.0, sensor: false)),
+        ),
+        (
+            uuid: "697db378-a6ce-4ab1-a962-00000000000f",
+            name: "Upper rail",
+            transform: (translation: (0.0, 3.12, -0.18), rotation: (0.0, 0.0, 0.0, 1.0), scale: (8.3, 0.19, 0.12)),
+            color: (0.27, 0.34, 0.47),
+            spin: false,
+            body: Some((motion: Fixed, size: (1.0, 1.0, 1.0), center: (0.0, 0.0, 0.0), mass: 1.0, gravity_scale: 1.0, friction: 0.6, restitution: 0.0, sensor: false)),
+        ),
+    ],
+    assets: [
+        (id: "697db378-a6ce-4ab1-a962-000000000014", name: "Team Score", kind: Script),
+        (id: "697db378-a6ce-4ab1-a962-000000000015", name: "Player Pickup", kind: Script),
+        (id: "697db378-a6ce-4ab1-a962-000000000016", name: "Single Claim Coin", kind: Script),
+    ],
+    script_sources: {
+        "697db378-a6ce-4ab1-a962-000000000014": r#"
+fn on_start(entity) {
+    this.coins = 0;
+    set_hud("team_coins", 0);
+    set_hud("goal", "Collect gold and your matching coin");
+}
+
+fn on_message(entity, sender, name) {
+    if name != "coin" || this.coins >= 5 { return; }
+    this.coins += 1;
+    set_hud("team_coins", this.coins);
+    if this.coins == 5 {
+        set_hud("goal", "Team victory");
+        finish_game("success");
+    }
+}
+"#,
+        "697db378-a6ce-4ab1-a962-000000000015": r#"
+fn on_update(entity, dt) {
+    for coin in find_nearby(entity, "coin", 0.64) {
+        send_event(coin, "pickup");
+    }
+}
+"#,
+        "697db378-a6ce-4ab1-a962-000000000016": r#"
+fn fields() { #{ owner: "" } }
+
+fn on_start(entity) { this.claimed = false; }
+
+fn on_message(entity, sender, name) {
+    if name != "pickup" || this.claimed { return; }
+    let owner = param("owner");
+    if owner != "" && !(sender == find_tag(owner)) { return; }
+    let scoreboard = find_tag("scoreboard");
+    if scoreboard == () { return; }
+    this.claimed = true;
+    set_active(entity, false);
+    send_event(scoreboard, "coin");
+}
+"#,
+    },
+    hud: [
+        (id: "697db378-a6ce-4ab1-a962-00000000001e", kind: Text, label: "TEAM COINS / 5", binding: "team_coins",
+            anchor: TopLeft, offset: (16.0, 16.0), size: (194.0, 54.0), color: (249, 220, 151), text_size: 22.0),
+        (id: "697db378-a6ce-4ab1-a962-00000000001f", kind: Text, label: "", binding: "goal",
+            anchor: BottomLeft, offset: (16.0, 16.0), size: (410.0, 40.0), color: (236, 245, 251), text_size: 15.0),
+    ],
+)

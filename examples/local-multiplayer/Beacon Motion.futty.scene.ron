@@ -1,0 +1,132 @@
+(
+    format_version: 19,
+    dimension: ThreeD,
+    scene_uuid: "cff487bb-362e-42cd-b277-e6fe96f1efd0",
+    name: "Beacon Motion",
+    local_coop: true,
+    main_camera: Some("cff487bb-362e-42cd-b277-e6fe96f1efd1"),
+    sky: true,
+    entities: [
+        (
+            uuid: "cff487bb-362e-42cd-b277-e6fe96f1efd1",
+            name: "Stage Camera",
+            transform: (translation: (0.0, 5.4, 7.0), rotation: (-0.3255682, 0.0, 0.0, 0.9455186), scale: (1.0, 1.0, 1.0)),
+            color: (1.0, 1.0, 1.0),
+            spin: false,
+            camera: Some((projection: Perspective, fov: 48.0, size: 5.0, near: 0.05, far: 80.0)),
+        ),
+        (
+            uuid: "cff487bb-362e-42cd-b277-e6fe96f1efd2",
+            name: "Teal Beacon",
+            transform: (translation: (-1.35, 0.02, 0.8), rotation: (0.0, 0.0, 0.0, 1.0), scale: (1.0, 1.0, 1.0)),
+            color: (0.62, 1.0, 1.0),
+            spin: false,
+            mesh: Some("6c5cb6d0-3ec5-4142-8af3-368c0c033dde"),
+            animation: Some((clip: 0, speed: 1.0, looping: true)),
+            character: Some((radius: 0.35, height: 1.55, origin_height: 0.02, speed: 3.2, jump_speed: 3.0, collision_mask: 4294967295)),
+            script: Some("cff487bb-362e-42cd-b277-e6fe96f1efda"),
+        ),
+        (
+            uuid: "cff487bb-362e-42cd-b277-e6fe96f1efd3",
+            name: "Amber Beacon",
+            transform: (translation: (1.35, 0.02, 0.8), rotation: (0.0, 0.0, 0.0, 1.0), scale: (1.0, 1.0, 1.0)),
+            color: (1.0, 0.74, 0.42),
+            spin: false,
+            mesh: Some("6c5cb6d0-3ec5-4142-8af3-368c0c033dde"),
+            animation: Some((clip: 0, speed: 1.0, looping: true)),
+            character: Some((radius: 0.35, height: 1.55, origin_height: 0.02, speed: 3.2, jump_speed: 3.0, collision_mask: 4294967295)),
+            script: Some("cff487bb-362e-42cd-b277-e6fe96f1efda"),
+        ),
+        (
+            uuid: "cff487bb-362e-42cd-b277-e6fe96f1efd4",
+            name: "Signal Instructor",
+            tags: ["network_sync"],
+            transform: (translation: (0.0, 0.0, -2.0), rotation: (0.0, 0.0, 0.0, 1.0), scale: (0.8, 0.8, 0.8)),
+            color: (0.76, 0.62, 1.0),
+            spin: false,
+            mesh: Some("6c5cb6d0-3ec5-4142-8af3-368c0c033dde"),
+            animation: Some((clip: 2, speed: 0.75, looping: true)),
+        ),
+        (
+            uuid: "cff487bb-362e-42cd-b277-e6fe96f1efd5",
+            name: "Practice Floor",
+            transform: (translation: (0.0, -0.2, 0.0), rotation: (0.0, 0.0, 0.0, 1.0), scale: (8.0, 0.4, 7.0)),
+            color: (0.22, 0.28, 0.35),
+            spin: false,
+            body: Some((motion: Fixed, size: (1.0, 1.0, 1.0), center: (0.0, 0.0, 0.0), mass: 1.0, gravity_scale: 1.0, friction: 0.6, restitution: 0.0, sensor: false)),
+        ),
+        (
+            uuid: "cff487bb-362e-42cd-b277-e6fe96f1efd6",
+            name: "West Rail",
+            transform: (translation: (-3.9, 0.42, 0.0), rotation: (0.0, 0.0, 0.0, 1.0), scale: (0.2, 0.84, 7.0)),
+            color: (0.37, 0.49, 0.58),
+            spin: false,
+            body: Some((motion: Fixed, size: (1.0, 1.0, 1.0), center: (0.0, 0.0, 0.0), mass: 1.0, gravity_scale: 1.0, friction: 0.6, restitution: 0.0, sensor: false)),
+        ),
+        (
+            uuid: "cff487bb-362e-42cd-b277-e6fe96f1efd7",
+            name: "East Rail",
+            transform: (translation: (3.9, 0.42, 0.0), rotation: (0.0, 0.0, 0.0, 1.0), scale: (0.2, 0.84, 7.0)),
+            color: (0.37, 0.49, 0.58),
+            spin: false,
+            body: Some((motion: Fixed, size: (1.0, 1.0, 1.0), center: (0.0, 0.0, 0.0), mass: 1.0, gravity_scale: 1.0, friction: 0.6, restitution: 0.0, sensor: false)),
+        ),
+        (
+            uuid: "cff487bb-362e-42cd-b277-e6fe96f1efd8",
+            name: "Far Rail",
+            transform: (translation: (0.0, 0.42, -3.4), rotation: (0.0, 0.0, 0.0, 1.0), scale: (7.6, 0.84, 0.2)),
+            color: (0.37, 0.49, 0.58),
+            spin: false,
+            body: Some((motion: Fixed, size: (1.0, 1.0, 1.0), center: (0.0, 0.0, 0.0), mass: 1.0, gravity_scale: 1.0, friction: 0.6, restitution: 0.0, sensor: false)),
+        ),
+        (
+            uuid: "cff487bb-362e-42cd-b277-e6fe96f1efd9",
+            name: "Near Rail",
+            transform: (translation: (0.0, 0.42, 3.4), rotation: (0.0, 0.0, 0.0, 1.0), scale: (7.6, 0.84, 0.2)),
+            color: (0.37, 0.49, 0.58),
+            spin: false,
+            body: Some((motion: Fixed, size: (1.0, 1.0, 1.0), center: (0.0, 0.0, 0.0), mass: 1.0, gravity_scale: 1.0, friction: 0.6, restitution: 0.0, sensor: false)),
+        ),
+        (
+            uuid: "cff487bb-362e-42cd-b277-e6fe96f1efdb",
+            name: "Stage Sun",
+            transform: (translation: (-5.0, 8.0, 6.0), rotation: (-0.4553992, -0.25546783, 0.0, 0.8528468), scale: (1.0, 1.0, 1.0)),
+            color: (1.0, 1.0, 1.0),
+            spin: false,
+            light: Some((kind: Directional, color: (1.0, 0.97, 0.91), intensity: 1.15, range: 8.0, cast_shadows: true, shadow_distance: 16.0)),
+        ),
+    ],
+    assets: [
+        (id: "6c5cb6d0-3ec5-4142-8af3-368c0c033dde", name: "Beacon Bot", kind: Model),
+        (id: "cff487bb-362e-42cd-b277-e6fe96f1efda", name: "Beacon Movement", kind: Script),
+    ],
+    script_sources: {
+        "cff487bb-362e-42cd-b277-e6fe96f1efda": r#"
+fn on_start(entity) {
+    this.previous = get_position(entity);
+    this.clip = 0;
+    this.signal_remaining = 0.0;
+}
+
+fn on_update(entity, dt) {
+    let position = get_position(entity);
+    let dx = position.x - this.previous.x;
+    let dz = position.z - this.previous.z;
+    this.previous = position;
+    if input_pressed("Interact") {
+        this.signal_remaining = 1.65;
+        this.clip = 2;
+        play_animation(entity, 2, false);
+        return;
+    }
+    this.signal_remaining -= dt;
+    if this.signal_remaining > 0.0 { return; }
+    let clip = if dx * dx + dz * dz > 0.0001 { 1 } else { 0 };
+    if clip != this.clip {
+        this.clip = clip;
+        play_animation(entity, clip, true);
+    }
+}
+"#,
+    },
+)
